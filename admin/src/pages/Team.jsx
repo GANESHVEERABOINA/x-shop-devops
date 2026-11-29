@@ -1,221 +1,316 @@
-import React, { useEffect, useState } from 'react'
-import axios from 'axios'
-import { backendUrl } from '../App'
-import { toast } from 'react-toastify'
+import { useCallback, useEffect, useRef, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-toastify';
+import {
+  AUTHORIZED_ADMIN_ROLES,
+  backendUrl,
+  getSafeAdminErrorMessage,
+  isAuthFailureResponse,
+} from '../utils/config';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const ROLES = [
-  { name: 'Manager', desc: 'Full access to overview, inventory, and order fulfillment' },
-  { name: 'Inventory Manager', desc: 'Can add, edit prices/sizes, mark sold out, and remove products' },
-  { name: 'Order Manager', desc: 'Can view and update customer order delivery statuses' },
-  { name: 'Viewer', desc: 'Read-only access to dashboard stats and catalog' },
+  { name: 'Manager', desc: 'Store operations overview, orders, catalog, and coupons' },
+  { name: 'Inventory Manager', desc: 'Product catalog creation, editing, availability, and removal' },
+  { name: 'Order Manager', desc: 'Order tracking and fulfillment status updates' },
+  { name: 'Viewer', desc: 'Read-only operations visibility' },
 ];
 
-const Team = ({ token, adminProfile }) => {
-  const [admins, setAdmins] = useState([])
-  const [currentAdmin, setCurrentAdmin] = useState(adminProfile || null)
-  const [loading, setLoading] = useState(true)
+const deduplicateTeamMembers = (rawList, verifiedSessionAdmin) => {
+  const byIdentity = new Map();
+  const list = Array.isArray(rawList) ? rawList : [];
 
-  // Add New Admin Form State
-  const [name, setName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [role, setRole] = useState('Manager')
-  const [submitting, setSubmitting] = useState(false)
+  list.forEach((member) => {
+    if (!member) return;
+    const key = (member.email || member._id || '').toLowerCase().trim();
+    if (!key) return;
+    if (!byIdentity.has(key)) {
+      byIdentity.set(key, member);
+    }
+  });
 
-  const fetchAdmins = async () => {
-    try {
-      const response = await axios.get(backendUrl + '/api/admin/list', { headers: { token } })
-      if (response.data.success) {
-        setAdmins(response.data.admins)
-        if (response.data.currentAdmin) {
-          setCurrentAdmin(response.data.currentAdmin)
-        }
-      } else {
-        toast.error(response.data.message)
-      }
-    } catch (error) {
-      toast.error(error.message)
-    } finally {
-      setLoading(false)
+  if (
+    verifiedSessionAdmin &&
+    verifiedSessionAdmin.email &&
+    AUTHORIZED_ADMIN_ROLES.includes(verifiedSessionAdmin.role)
+  ) {
+    const selfKey = verifiedSessionAdmin.email.toLowerCase().trim();
+    if (!byIdentity.has(selfKey)) {
+      byIdentity.set(selfKey, {
+        _id: verifiedSessionAdmin._id || (verifiedSessionAdmin.isPrimary ? 'primary-admin' : 'current-admin'),
+        name: verifiedSessionAdmin.name || 'Administrator',
+        email: verifiedSessionAdmin.email,
+        role: verifiedSessionAdmin.role,
+        isPrimary: Boolean(verifiedSessionAdmin.isPrimary),
+      });
     }
   }
+
+  return Array.from(byIdentity.values());
+};
+
+const Team = ({ token, adminProfile }) => {
+  const [admins, setAdmins] = useState([]);
+  const [currentAdmin, setCurrentAdmin] = useState(adminProfile || null);
+  const [loading, setLoading] = useState(true);
+  const [teamError, setTeamError] = useState('');
+
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('Manager');
+  const [submitting, setSubmitting] = useState(false);
+
+  const [revokeTarget, setRevokeTarget] = useState(null);
+  const abortRef = useRef(null);
 
   useEffect(() => {
-    if (token) fetchAdmins()
-  }, [token])
+    if (adminProfile) {
+      setCurrentAdmin((prev) => prev || adminProfile);
+    }
+  }, [adminProfile]);
 
-  const handleAddAdmin = async (e) => {
-    e.preventDefault()
-    setSubmitting(true)
+  const fetchAdmins = useCallback(async () => {
+    if (!token) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setLoading(true);
+    setTeamError('');
+
     try {
-      const response = await axios.post(
-        backendUrl + '/api/admin/add',
-        { name, email, password, role },
-        { headers: { token } }
-      )
-      if (response.data.success) {
-        toast.success(response.data.message)
-        setName('')
-        setEmail('')
-        setPassword('')
-        setRole('Manager')
-        fetchAdmins()
+      const response = await axios.get(`${backendUrl}/api/admin/list`, {
+        headers: { token },
+        timeout: 10000,
+        signal: controller.signal,
+      });
+
+      if (controller.signal.aborted) return;
+
+      if (isAuthFailureResponse(response.data)) {
+        setTeamError('Your session needs to be refreshed. Please sign in again.');
+        return;
+      }
+
+      if (response.data?.success && Array.isArray(response.data.admins)) {
+        const verifiedMe = response.data.currentAdmin || adminProfile || null;
+        if (response.data.currentAdmin) setCurrentAdmin(response.data.currentAdmin);
+        setAdmins(deduplicateTeamMembers(response.data.admins, verifiedMe));
       } else {
-        toast.error(response.data.message)
+        setAdmins([]);
+        setTeamError('Team directory is temporarily unavailable.');
       }
     } catch (error) {
-      toast.error(error.message)
+      if (error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') return;
+      if (import.meta.env.DEV) {
+        console.warn('[X·SHOP Team] Fetch failed:', error?.response?.status || error?.message);
+      }
+      setAdmins([]);
+      setTeamError('Unable to load authorized administrators right now.');
     } finally {
-      setSubmitting(false)
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
-  }
+  }, [token, adminProfile]);
+
+  useEffect(() => {
+    fetchAdmins();
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, [fetchAdmins]);
+
+  const handleAddAdmin = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    try {
+      const response = await axios.post(
+        `${backendUrl}/api/admin/add`,
+        { name, email, password, role },
+        { headers: { token }, timeout: 10000 }
+      );
+      if (response.data.success) {
+        toast.success(response.data.message);
+        setName('');
+        setEmail('');
+        setPassword('');
+        setRole('Manager');
+        fetchAdmins();
+      } else {
+        toast.error(response.data.message);
+      }
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.warn('[X·SHOP Team] Add admin failed:', error?.response?.status || error?.message);
+      }
+      toast.error(
+        getSafeAdminErrorMessage(error, 'Unable to add team member right now. Please try again.')
+      );
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleRoleChange = async (id, newRole) => {
     try {
       const response = await axios.post(
-        backendUrl + '/api/admin/update-role',
+        `${backendUrl}/api/admin/update-role`,
         { id, role: newRole },
-        { headers: { token } }
-      )
+        { headers: { token }, timeout: 10000 }
+      );
       if (response.data.success) {
-        toast.success(response.data.message)
-        fetchAdmins()
+        toast.success(response.data.message);
+        fetchAdmins();
       } else {
-        toast.error(response.data.message)
+        toast.error(response.data.message);
       }
     } catch (error) {
-      toast.error(error.message)
+      if (import.meta.env.DEV) {
+        console.warn('[X·SHOP Team] Role update failed:', error?.response?.status || error?.message);
+      }
+      toast.error(getSafeAdminErrorMessage(error, 'Unable to update role right now.'));
     }
-  }
+  };
 
-  const handleRemoveAdmin = async (id, adminName) => {
+  const confirmRevokeAdmin = async () => {
+    if (!revokeTarget) return;
+    const target = revokeTarget;
+    setRevokeTarget(null);
     try {
       const response = await axios.post(
-        backendUrl + '/api/admin/remove',
-        { id },
-        { headers: { token } }
-      )
+        `${backendUrl}/api/admin/remove`,
+        { id: target._id },
+        { headers: { token }, timeout: 10000 }
+      );
       if (response.data.success) {
-        toast.success(`${adminName} removed from admin team`)
-        fetchAdmins()
+        toast.success(`${target.name} removed from team`);
+        fetchAdmins();
       } else {
-        toast.error(response.data.message)
+        toast.error(response.data.message);
       }
     } catch (error) {
-      toast.error(error.message)
+      if (import.meta.env.DEV) {
+        console.warn('[X·SHOP Team] Remove admin failed:', error?.response?.status || error?.message);
+      }
+      toast.error(getSafeAdminErrorMessage(error, 'Unable to revoke administrator right now.'));
     }
-  }
+  };
 
-  const isPrimary = Boolean(currentAdmin?.isPrimary)
+  const isPrimary = Boolean(currentAdmin?.isPrimary);
 
   return (
-    <div className='text-zinc-100 w-full space-y-6'>
-      {/* Header */}
+    <div className="space-y-6">
       <div>
-        <h2 className='text-2xl font-bold tracking-tight text-white'>Admin Profile & Team</h2>
-        <p className='text-xs sm:text-sm text-zinc-400 mt-1'>
-          Manage administrator accounts, roles, and access control
+        <h2 className="text-lg font-semibold text-[var(--text-primary)]">Team & Roles</h2>
+        <p className="text-xs text-[var(--text-secondary)]">
+          Manage administrator accounts and role assignments
         </p>
       </div>
 
-      {/* Logged-in Admin Profile Card */}
-      <div className='glass-card rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4'>
-        <div className='flex items-center gap-4'>
-          <div className='w-14 h-14 rounded-2xl btn-violet flex items-center justify-center text-xl font-bold uppercase shrink-0'>
-            {currentAdmin?.name ? currentAdmin.name[0] : 'A'}
+      {/* Current Session Profile */}
+      <div className="admin-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              {currentAdmin?.name || 'Administrator'}
+            </h3>
+            <span className="px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-[11px] font-medium text-[var(--text-primary)]">
+              {currentAdmin?.role || 'Admin'}
+            </span>
           </div>
-          <div className='space-y-1'>
-            <div className='flex items-center gap-2.5 flex-wrap'>
-              <h3 className='text-base sm:text-lg font-bold text-white'>
-                {currentAdmin?.name || 'Admin'}
-              </h3>
-              <span className={`px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${
-                isPrimary
-                  ? 'bg-violet-500/20 text-violet-300 border-violet-400/35'
-                  : 'bg-white/[0.06] text-zinc-300 border-white/15'
-              }`}>
-                {currentAdmin?.role || 'Admin'}
-              </span>
-            </div>
-            <p className='text-xs text-zinc-400'>{currentAdmin?.email}</p>
-          </div>
+          <p className="text-xs text-[var(--text-secondary)]">{currentAdmin?.email}</p>
         </div>
-
-        <div className='glass-pill px-4 py-2.5 rounded-xl text-xs text-zinc-300 space-y-0.5'>
-          <p className='text-[10px] uppercase tracking-wider text-zinc-500 font-semibold'>Access Level</p>
-          <p className='font-semibold text-white'>
-            {isPrimary ? 'Full Root Control (Can Add/Remove Admins)' : 'Assigned Team Role'}
-          </p>
+        <div className="text-xs text-[var(--text-secondary)]">
+          {isPrimary
+            ? 'Root Access: Authorized to add, update, and revoke secondary administrators.'
+            : 'Secondary Admin: Role updates and team provisioning restricted to Primary Admin.'}
         </div>
       </div>
 
-      <div className='grid grid-cols-1 lg:grid-cols-12 gap-6 items-start'>
-        {/* Left: Active Admins List */}
-        <div className={`${isPrimary ? 'lg:col-span-7' : 'lg:col-span-12'} space-y-3`}>
-          <div className='flex items-center justify-between'>
-            <h4 className='text-sm font-semibold text-white'>Authorized Administrators</h4>
-            <span className='glass-pill px-3 py-1 rounded-full text-xs text-zinc-400 tabular-nums'>
-              {admins.length} member{admins.length > 1 ? 's' : ''}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Directory Table */}
+        <div className={`${isPrimary ? 'lg:col-span-7' : 'lg:col-span-12'} admin-card overflow-hidden`}>
+          <div className="px-5 py-4 border-b border-[var(--border)] flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Authorized Administrators
+            </h3>
+            <span className="text-xs text-[var(--text-secondary)] tabular-nums">
+              {loading
+                ? 'Checking...'
+                : teamError
+                ? 'Unable to verify'
+                : `${admins.length} member${admins.length === 1 ? '' : 's'}`}
             </span>
           </div>
 
           {loading ? (
-            <div className='glass-card rounded-2xl p-8 text-center text-xs text-zinc-500'>
-              Loading team members...
+            <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
+              Loading team directory...
+            </p>
+          ) : teamError ? (
+            <div className="py-10 px-6 text-center space-y-3">
+              <p className="text-xs text-[var(--text-secondary)]">{teamError}</p>
+              <button
+                type="button"
+                onClick={fetchAdmins}
+                className="px-3.5 py-1.5 admin-btn-secondary text-xs font-medium cursor-pointer"
+              >
+                Try Again
+              </button>
             </div>
+          ) : admins.length === 0 ? (
+            <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
+              No authorized administrators found for this store.
+            </p>
           ) : (
-            <div className='space-y-2.5'>
+            <div className="divide-y divide-[var(--border)]">
               {admins.map((member) => (
                 <div
                   key={member._id}
-                  className='glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4'
+                  className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
-                  <div className='flex items-center gap-3.5 min-w-0'>
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center text-sm font-bold uppercase shrink-0 ${
-                      member.isPrimary
-                        ? 'btn-violet'
-                        : 'bg-white/[0.06] border border-white/10 text-zinc-200'
-                    }`}>
-                      {member.name?.[0] || 'A'}
+                  <div className="min-w-0 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <p className="font-semibold text-[var(--text-primary)] truncate">
+                        {member.name}
+                      </p>
+                      {member.isPrimary && (
+                        <span className="px-1.5 py-0.5 rounded bg-[#14243D] text-white text-[10px] font-medium">
+                          Primary
+                        </span>
+                      )}
                     </div>
-                    <div className='min-w-0'>
-                      <div className='flex items-center gap-2'>
-                        <p className='text-sm font-semibold text-white truncate'>{member.name}</p>
-                        {member.isPrimary && (
-                          <span className='px-2 py-0.5 rounded-md text-[10px] font-bold bg-violet-500/20 text-violet-300 border border-violet-400/30'>
-                            PRIMARY
-                          </span>
-                        )}
-                      </div>
-                      <p className='text-xs text-zinc-400 truncate'>{member.email}</p>
-                    </div>
+                    <p className="text-[var(--text-secondary)] truncate">{member.email}</p>
                   </div>
 
-                  <div className='flex items-center gap-2.5 justify-end'>
+                  <div className="flex items-center gap-2">
                     {member.isPrimary ? (
-                      <span className='glass-pill px-3 py-1.5 rounded-xl text-xs font-semibold text-zinc-300'>
+                      <span className="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--surface-subtle)] text-[11px] font-medium">
                         Primary Admin
                       </span>
                     ) : isPrimary ? (
                       <>
                         <select
+                          aria-label={`Role for ${member.name}`}
                           value={member.role}
                           onChange={(e) => handleRoleChange(member._id, e.target.value)}
-                          className='glass-input text-xs font-medium rounded-xl px-3 py-1.5 cursor-pointer'
+                          className="min-h-[34px] px-2.5 admin-input text-xs cursor-pointer"
                         >
                           {ROLES.map((r) => (
                             <option key={r.name} value={r.name}>{r.name}</option>
                           ))}
                         </select>
                         <button
-                          onClick={() => handleRemoveAdmin(member._id, member.name)}
-                          className='bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/25 text-rose-300 text-xs font-medium px-3 py-1.5 rounded-xl transition cursor-pointer'
+                          type="button"
+                          onClick={() => setRevokeTarget(member)}
+                          className="px-2.5 py-1.5 rounded-[6px] border border-[#B91C1C]/40 dark:border-[#F87171]/40 text-[var(--text-error)] text-[11px] font-medium cursor-pointer"
                         >
                           Revoke
                         </button>
                       </>
                     ) : (
-                      <span className='glass-pill px-3 py-1.5 rounded-xl text-xs font-medium text-zinc-300'>
+                      <span className="px-2.5 py-1 rounded border border-[var(--border)] text-[11px] font-medium">
                         {member.role}
                       </span>
                     )}
@@ -226,81 +321,110 @@ const Team = ({ token, adminProfile }) => {
           )}
         </div>
 
-        {/* Right: Add New Admin Form (Primary Admin Only) */}
+        {/* Add New Admin Form (Primary Admin Only) */}
         {isPrimary && (
-          <form onSubmit={handleAddAdmin} className='lg:col-span-5 glass-card rounded-2xl p-6 space-y-4'>
+          <form onSubmit={handleAddAdmin} className="lg:col-span-5 admin-card p-5 space-y-4 text-xs">
             <div>
-              <h4 className='text-sm font-semibold text-white'>Add New Admin</h4>
-              <p className='text-xs text-zinc-500 mt-0.5'>
-                Grant dashboard access and assign a specific role
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">Add Team Member</h3>
+              <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                Provision a secondary administrator account
               </p>
             </div>
 
-            <div className='space-y-1.5'>
-              <label className='text-xs font-medium text-zinc-400 block'>Full Name</label>
+            <div className="space-y-1">
+              <label htmlFor="team-name" className="font-medium text-[var(--text-secondary)] block">
+                Full Name
+              </label>
               <input
-                type='text'
+                id="team-name"
+                type="text"
                 required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder='e.g. Rahul Sharma'
-                className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm placeholder:text-zinc-600'
+                placeholder="e.g. Rahul Sharma"
+                className="w-full min-h-[40px] px-3 admin-input text-sm"
               />
             </div>
 
-            <div className='space-y-1.5'>
-              <label className='text-xs font-medium text-zinc-400 block'>Email Address</label>
+            <div className="space-y-1">
+              <label htmlFor="team-email" className="font-medium text-[var(--text-secondary)] block">
+                Email Address
+              </label>
               <input
-                type='email'
+                id="team-email"
+                type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder='rahul@xshop.com'
-                className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm placeholder:text-zinc-600'
+                placeholder="rahul@xshop.com"
+                className="w-full min-h-[40px] px-3 admin-input text-sm"
               />
             </div>
 
-            <div className='space-y-1.5'>
-              <label className='text-xs font-medium text-zinc-400 block'>Temporary Password</label>
+            <div className="space-y-1">
+              <label htmlFor="team-pass" className="font-medium text-[var(--text-secondary)] block">
+                Temporary Password
+              </label>
               <input
-                type='password'
+                id="team-pass"
+                type="password"
                 required
-                minLength={6}
+                minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder='Min. 6 characters'
-                className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm placeholder:text-zinc-600'
+                placeholder="Minimum 8 characters"
+                className="w-full min-h-[40px] px-3 admin-input text-sm"
               />
             </div>
 
-            <div className='space-y-1.5'>
-              <label className='text-xs font-medium text-zinc-400 block'>Assign Role</label>
+            <div className="space-y-1">
+              <label htmlFor="team-role" className="font-medium text-[var(--text-secondary)] block">
+                Role
+              </label>
               <select
+                id="team-role"
                 value={role}
                 onChange={(e) => setRole(e.target.value)}
-                className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm cursor-pointer'
+                className="w-full min-h-[40px] px-3 admin-input text-sm cursor-pointer"
               >
                 {ROLES.map((r) => (
                   <option key={r.name} value={r.name}>{r.name}</option>
                 ))}
               </select>
-              <p className='text-[11px] text-zinc-500 pt-0.5'>
+              <p className="text-[11px] text-[var(--text-secondary)] pt-0.5">
                 {ROLES.find((r) => r.name === role)?.desc}
               </p>
             </div>
 
             <button
-              type='submit'
+              type="submit"
               disabled={submitting}
-              className='w-full py-2.5 px-4 rounded-xl btn-primary font-semibold text-sm cursor-pointer mt-2 disabled:opacity-50'
+              className="w-full min-h-[42px] admin-btn-primary text-xs font-medium cursor-pointer disabled:opacity-50"
             >
-              {submitting ? 'Adding Admin...' : 'Add Admin Member'}
+              {submitting ? 'Provisioning...' : 'Add Administrator'}
             </button>
           </form>
         )}
       </div>
-    </div>
-  )
-}
 
-export default Team
+      {/* Business Role Notice */}
+      <div className="admin-card p-4 text-xs text-[var(--text-secondary)] leading-relaxed">
+        <strong className="text-[var(--text-primary)]">Role permissions:</strong> Team management
+        actions—such as inviting administrators, changing roles, and revoking access—are restricted
+        to the Primary Admin. Manage store team permissions carefully to protect your store.
+      </div>
+
+      <ConfirmDialog
+        isOpen={Boolean(revokeTarget)}
+        title="Revoke Administrator Access?"
+        message={`Remove "${revokeTarget?.name}" (${revokeTarget?.email})? Their admin token will stop working immediately.`}
+        confirmLabel="Revoke Access"
+        destructive
+        onConfirm={confirmRevokeAdmin}
+        onCancel={() => setRevokeTarget(null)}
+      />
+    </div>
+  );
+};
+
+export default Team;

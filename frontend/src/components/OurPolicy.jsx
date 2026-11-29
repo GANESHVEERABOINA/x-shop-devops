@@ -1,51 +1,67 @@
-import React from 'react';
+import { siteConfig } from '../config/siteConfig';
 
 const OurPolicy = () => {
-  const policies = [
+  const services = [
     {
-      title: 'Easy Exchange',
-      desc: 'Hassle-free size and product exchanges within 7 days.',
+      title: 'Standard Shipping',
+      desc: `Flat ${siteConfig.currency}${siteConfig.standardDeliveryFee} delivery fee applied transparently across every order.`,
       icon: (
-        <svg className="w-5 h-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+        <svg className="w-5 h-5 text-[#14243D]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="square" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.902 17.902 0 00-3.213-9.193 2.056 2.056 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.554 48.554 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12" />
         </svg>
       ),
     },
     {
-      title: 'Verified Quality',
-      desc: 'Every product passes strict fabric and stitching checks.',
+      title: 'Order Tracking & Cancellation',
+      desc: 'Follow fulfillment updates in your account and cancel active orders prior to delivery.',
       icon: (
-        <svg className="w-5 h-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+        <svg className="w-5 h-5 text-[#14243D]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="square" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       ),
     },
     {
-      title: '24/7 Support',
-      desc: 'Fast customer assistance for orders, shipping, and returns.',
+      title: 'Payment Options',
+      desc: 'Checkout with Cash on Delivery, Stripe card payments (Visa, Mastercard), or Razorpay.',
       icon: (
-        <svg className="w-5 h-5 text-violet-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-          <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 5.636l-3.536 3.536m0 5.656l3.536 3.536M9.172 9.172L5.636 5.636m3.536 9.192l-3.536 3.536M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-5 0a4 4 0 11-8 0 4 4 0 018 0z" />
+        <svg className="w-5 h-5 text-[#14243D]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="square" d="M2.25 8.25h19.5M2.25 9h19.5m-16.5 5.25h6m-6 2.25h3m-3.75 3h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5z" />
+        </svg>
+      ),
+    },
+    {
+      title: 'Client Assistance',
+      desc: `Hyderabad support desk available ${siteConfig.contact.hours}.`,
+      icon: (
+        <svg className="w-5 h-5 text-[#14243D]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.5">
+          <path strokeLinecap="square" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       ),
     },
   ];
 
   return (
-    <section className="py-10">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {policies.map((item, idx) => (
-          <div
-            key={idx}
-            className="glass-card rounded-2xl p-6 flex items-start gap-4"
-          >
-            <div className="w-10 h-10 rounded-xl bg-violet-500/15 border border-violet-400/25 flex items-center justify-center shrink-0">
+    <section
+      aria-labelledby="services-heading"
+      className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-16 border-t border-[#E5E5E5]"
+    >
+      <div className="mb-8">
+        <p className="text-[11px] font-medium tracking-[0.2em] text-[#666666] uppercase">
+          Client Services
+        </p>
+        <h2 id="services-heading" className="font-serif text-3xl font-medium text-[#262626] mt-1">
+          The X·SHOP Experience
+        </h2>
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border border-[#E5E5E5] divide-y sm:divide-y-0 sm:divide-x divide-[#E5E5E5]">
+        {services.map((item) => (
+          <div key={item.title} className="p-6 sm:p-7 space-y-3 bg-white">
+            <div className="w-10 h-10 bg-[#F5F5F3] flex items-center justify-center">
               {item.icon}
             </div>
-            <div className="space-y-1">
-              <h3 className="text-sm font-semibold text-white">{item.title}</h3>
-              <p className="text-xs text-zinc-400 leading-relaxed">{item.desc}</p>
-            </div>
+            <h3 className="text-sm font-medium text-[#262626]">{item.title}</h3>
+            <p className="text-xs text-[#666666] leading-relaxed">{item.desc}</p>
           </div>
         ))}
       </div>

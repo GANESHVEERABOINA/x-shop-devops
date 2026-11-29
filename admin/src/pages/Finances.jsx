@@ -1,84 +1,103 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import axios from 'axios'
-import { backendUrl, currency } from '../App'
-import { toast } from 'react-toastify'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import axios from 'axios';
+import { toast } from 'react-toastify';
+import { backendUrl, currency, formatCurrency, getSafeAdminErrorMessage } from '../utils/config';
+import { computeOrderShipping } from '../utils/metrics';
+import ConfirmDialog from '../components/ConfirmDialog';
 
-const EXPENSE_COLORS = {
-  'Inventory & Stock': 'bg-indigo-500',
-  'Shipping & Packaging': 'bg-emerald-400',
-  Marketing: 'bg-violet-500',
-  Hosting: 'bg-amber-400',
-  Other: 'bg-sky-400',
-};
+const EXPENSE_CATEGORIES = [
+  'Inventory & Stock',
+  'Shipping & Packaging',
+  'Marketing',
+  'Hosting',
+  'Other',
+];
 
-const Finances = ({ token }) => {
-  const [orders, setOrders] = useState([])
-  const [expenses, setExpenses] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [tab, setTab] = useState('pnl')
+const Finances = ({ token, orders = [] }) => {
+  const [expenses, setExpenses] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [tab, setTab] = useState('summary');
 
-  const [showModal, setShowModal] = useState(false)
-  const [expCategory, setExpCategory] = useState('Inventory & Stock')
-  const [expAmount, setExpAmount] = useState('')
-  const [expNote, setExpNote] = useState('')
-  const [saving, setSaving] = useState(false)
+  const [showModal, setShowModal] = useState(false);
+  const [expCategory, setExpCategory] = useState('Inventory & Stock');
+  const [expAmount, setExpAmount] = useState('');
+  const [expNote, setExpNote] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const abortRef = useRef(null);
 
-  const fetchFinancialData = async () => {
+  const fetchExpenses = useCallback(async () => {
     if (!token) return;
+    abortRef.current?.abort();
+    const controller = new AbortController();
+    abortRef.current = controller;
     try {
-      const [orderRes, expRes] = await Promise.all([
-        axios.post(backendUrl + '/api/order/list', {}, { headers: { token } }),
-        axios.get(backendUrl + '/api/admin/expenses/list', { headers: { token } }),
-      ]);
-
-      if (orderRes.data.success) {
-        setOrders(orderRes.data.orders.filter((o) => Array.isArray(o.items) && o.items.length > 0));
-      }
+      const expRes = await axios.get(`${backendUrl}/api/admin/expenses/list`, {
+        headers: { token },
+        timeout: 10000,
+        signal: controller.signal,
+      });
+      if (controller.signal.aborted) return;
       if (expRes.data.success) {
-        setExpenses(expRes.data.expenses);
+        setExpenses(expRes.data.expenses || []);
+      } else {
+        toast.error('Unable to load recorded expenses right now.');
       }
     } catch (err) {
-      toast.error(err.message);
+      if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
+      if (import.meta.env.DEV) {
+        console.warn('[X·SHOP Finances] Load failed:', err?.response?.status || err?.message);
+      }
+      toast.error('Unable to load recorded expenses right now.');
     } finally {
-      setLoading(false);
+      if (!controller.signal.aborted) {
+        setLoading(false);
+      }
     }
-  };
-
-  useEffect(() => {
-    fetchFinancialData();
   }, [token]);
 
-  // 100% Real Calculations from MongoDB
+  useEffect(() => {
+    fetchExpenses();
+    return () => abortRef.current?.abort();
+  }, [fetchExpenses]);
+
   const activeOrders = useMemo(() => orders.filter((o) => o.status !== 'Cancelled'), [orders]);
   const cancelledOrders = useMemo(() => orders.filter((o) => o.status === 'Cancelled'), [orders]);
 
-  const salesKept = useMemo(
-    () => activeOrders.reduce((s, o) => s + Number(o.amount || 0), 0),
+  const grossActiveSales = useMemo(
+    () => activeOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0),
     [activeOrders]
   );
 
-  const paidRevenue = useMemo(
+  const shippingCollected = useMemo(
+    () => activeOrders.reduce((s, o) => s + computeOrderShipping(o), 0),
+    [activeOrders]
+  );
+
+  const merchandiseSalesExclShipping = Math.max(0, grossActiveSales - shippingCollected);
+
+  const confirmedPaidTotal = useMemo(
     () =>
       activeOrders
-        .filter((o) => Boolean(o.payment) || o.status === 'Delivered')
-        .reduce((s, o) => s + Number(o.amount || 0), 0),
+        .filter((o) => Boolean(o.payment))
+        .reduce((s, o) => s + (Number(o.amount) || 0), 0),
     [activeOrders]
   );
 
-  const pendingCodRevenue = Math.max(0, salesKept - paidRevenue);
+  const pendingCollectionTotal = Math.max(0, grossActiveSales - confirmedPaidTotal);
 
   const cancelledTotal = useMemo(
-    () => cancelledOrders.reduce((s, o) => s + Number(o.amount || 0), 0),
+    () => cancelledOrders.reduce((s, o) => s + (Number(o.amount) || 0), 0),
     [cancelledOrders]
   );
 
   const totalExpenses = useMemo(
-    () => expenses.reduce((s, e) => s + Number(e.amount || 0), 0),
+    () => expenses.reduce((s, e) => s + (Number(e.amount) || 0), 0),
     [expenses]
   );
 
-  const netProfit = salesKept - totalExpenses;
-  const marginPct = salesKept > 0 ? Math.round((netProfit / salesKept) * 100) : 0;
+  // Explicitly labeled as Operating Cash Balance (Sales minus Recorded Expenses; excludes per-SKU COGS)
+  const netCashBalance = grossActiveSales - totalExpenses;
 
   const groupedExpenses = useMemo(() => {
     const map = {};
@@ -92,7 +111,6 @@ const Finances = ({ token }) => {
         name,
         amount,
         pct: Math.round((amount / total) * 100),
-        color: EXPENSE_COLORS[name] || 'bg-violet-400',
       }));
   }, [expenses]);
 
@@ -103,79 +121,85 @@ const Finances = ({ token }) => {
     setSaving(true);
     try {
       const res = await axios.post(
-        backendUrl + '/api/admin/expenses/add',
+        `${backendUrl}/api/admin/expenses/add`,
         { category: expCategory, amount: amt, note: expNote },
-        { headers: { token } }
+        { headers: { token }, timeout: 10000 }
       );
       if (res.data.success) {
         toast.success(res.data.message);
         setExpAmount('');
         setExpNote('');
         setShowModal(false);
-        fetchFinancialData();
+        fetchExpenses();
       } else {
         toast.error(res.data.message);
       }
-    } catch (err) {
-      toast.error(err.message);
+    } catch (error) {
+      toast.error(getSafeAdminErrorMessage(error, 'Unable to save expense entry right now.'));
     } finally {
       setSaving(false);
     }
   };
 
-  const removeExpense = async (id) => {
+  const confirmDeleteExpense = async () => {
+    if (!deleteTarget) return;
+    const id = deleteTarget._id;
+    setDeleteTarget(null);
     try {
       const res = await axios.post(
-        backendUrl + '/api/admin/expenses/delete',
+        `${backendUrl}/api/admin/expenses/delete`,
         { id },
-        { headers: { token } }
+        { headers: { token }, timeout: 10000 }
       );
       if (res.data.success) {
         toast.info('Expense removed');
-        fetchFinancialData();
+        fetchExpenses();
+      } else {
+        toast.error(res.data.message);
       }
-    } catch (err) {
-      toast.error(err.message);
+    } catch (error) {
+      toast.error(getSafeAdminErrorMessage(error, 'Unable to remove expense entry right now.'));
     }
   };
 
   return (
-    <div className='w-full space-y-5'>
-      {/* Header */}
-      <div className='flex flex-col sm:flex-row sm:items-end justify-between gap-4'>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className='text-2xl sm:text-3xl font-bold tracking-tight text-white'>Finances</h2>
-          <p className='text-xs sm:text-sm text-zinc-400 mt-1'>
-            100% live revenue & MongoDB expense ledger
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Finances & Expenses</h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Order payment collections and recorded business expense ledger
           </p>
         </div>
 
         <button
-          type='button'
+          type="button"
           onClick={() => setShowModal(true)}
-          className='btn-violet px-4 py-2.5 rounded-full text-xs font-semibold cursor-pointer self-start sm:self-auto'
+          className="min-h-[38px] px-4 admin-btn-primary text-xs font-medium cursor-pointer self-start sm:self-auto"
         >
-          + Add expense
+          + Log Expense
         </button>
       </div>
 
       {/* Tabs */}
-      <div className='flex items-center gap-6 border-b border-white/[0.08] text-xs font-semibold'>
+      <div className="flex items-center gap-5 border-b border-[var(--border)] text-xs font-medium">
         {[
-          { key: 'pnl', label: 'Profit & loss' },
-          { key: 'expenses', label: 'Expenses', count: expenses.length },
+          { key: 'summary', label: 'Financial Summary' },
+          { key: 'expenses', label: 'Expense Ledger', count: expenses.length },
         ].map((t) => (
           <button
-            type='button'
             key={t.key}
+            type="button"
             onClick={() => setTab(t.key)}
-            className={`pb-3 flex items-center gap-2 border-b-2 transition cursor-pointer ${
-              tab === t.key ? 'border-violet-500 text-white' : 'border-transparent text-zinc-400 hover:text-white'
+            className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+              tab === t.key
+                ? 'border-[#14243D] text-[var(--text-primary)] font-semibold'
+                : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
             <span>{t.label}</span>
             {t.count !== undefined && (
-              <span className='px-1.5 py-0.5 rounded-full bg-white/[0.07] text-[10px] tabular-nums'>
+              <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] border border-[var(--border)] tabular-nums">
                 {t.count}
               </span>
             )}
@@ -183,234 +207,310 @@ const Finances = ({ token }) => {
         ))}
       </div>
 
-      {/* 4 Real KPI Cards */}
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
-        <div className='cirrel-panel rounded-[24px] p-5 space-y-1.5'>
-          <p className='text-xs text-zinc-400'>Sales kept</p>
-          <p className='text-2xl sm:text-3xl font-bold text-white tabular-nums'>
-            {currency}{salesKept.toLocaleString('en-IN')}
+      {/* KPI Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="admin-card p-5 space-y-1.5">
+          <p className="text-xs text-[var(--text-secondary)]">Gross Active Sales</p>
+          <p className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
+            {formatCurrency(grossActiveSales)}
           </p>
-          <p className='text-[11px] text-emerald-400'>{activeOrders.length} active orders</p>
-        </div>
-
-        <div className='cirrel-panel rounded-[24px] p-5 space-y-1.5'>
-          <p className='text-xs text-zinc-400'>Collected / Paid</p>
-          <p className='text-2xl sm:text-3xl font-bold text-white tabular-nums'>
-            {currency}{paidRevenue.toLocaleString('en-IN')}
-          </p>
-          <p className='text-[11px] text-zinc-500'>
-            {currency}{pendingCodRevenue.toLocaleString('en-IN')} COD pending
+          <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+            {activeOrders.length} active ·{' '}
+            {activeOrders.length === 0
+              ? '₹0 shipping'
+              : `incl. ${formatCurrency(shippingCollected)} shipping`}
           </p>
         </div>
 
-        <div className='cirrel-panel rounded-[24px] p-5 space-y-1.5'>
-          <p className='text-xs text-zinc-400'>Recorded expenses</p>
-          <p className='text-2xl sm:text-3xl font-bold text-white tabular-nums'>
-            {currency}{totalExpenses.toLocaleString('en-IN')}
+        <div className="admin-card p-5 space-y-1.5">
+          <p className="text-xs text-[var(--text-secondary)]">Verified Paid Orders</p>
+          <p className="text-2xl font-semibold text-[var(--text-success)] tabular-nums">
+            {formatCurrency(confirmedPaidTotal)}
           </p>
-          <p className='text-[11px] text-zinc-500'>{expenses.length} DB entries</p>
+          <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+            Pending payment: {formatCurrency(pendingCollectionTotal)}
+          </p>
         </div>
 
-        <div className='cirrel-panel rounded-[24px] p-5 space-y-1.5'>
-          <p className='text-xs text-zinc-400'>Net balance</p>
-          <p className={`text-2xl sm:text-3xl font-bold tabular-nums ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-            {netProfit < 0 ? '-' : ''}{currency}{Math.abs(netProfit).toLocaleString('en-IN')}
+        <div className="admin-card p-5 space-y-1.5">
+          <p className="text-xs text-[var(--text-secondary)]">Recorded Expenses</p>
+          <p className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
+            {formatCurrency(totalExpenses)}
           </p>
-          <p className='text-[11px] text-zinc-400'>{marginPct}% net margin</p>
+          <p className="text-[11px] text-[var(--text-secondary)]">{expenses.length} ledger entries</p>
+        </div>
+
+        <div className="admin-card p-5 space-y-1.5">
+          <p className="text-xs text-[var(--text-secondary)]">Sales Less Expenses</p>
+          <p
+            className={`text-2xl font-semibold tabular-nums ${
+              netCashBalance >= 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-error)]'
+            }`}
+          >
+            {netCashBalance < 0 ? '−' : ''}
+            {formatCurrency(Math.abs(netCashBalance))}
+          </p>
+          <p className="text-[11px] text-[var(--text-secondary)]">
+            Excludes unrecorded unit COGS
+          </p>
         </div>
       </div>
 
-      {/* Fixed Full-Width 2-Column Layout (Zero Squishing) */}
-      {tab === 'pnl' ? (
-        <div className='grid grid-cols-1 lg:grid-cols-2 gap-5 items-start'>
-          {/* Statement */}
-          <div className='cirrel-panel rounded-[28px] p-6 space-y-4 w-full min-w-0'>
+      {tab === 'summary' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div className="admin-card p-5 sm:p-6 space-y-4">
             <div>
-              <h3 className='text-sm font-semibold text-white'>Statement</h3>
-              <p className='text-xs text-zinc-400 mt-0.5'>Original MongoDB revenue minus recorded expenses</p>
+              <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                Sales & Expense Statement
+              </h3>
+              <p className="text-xs text-[var(--text-secondary)]">
+                Note: Product unit cost (COGS) and payment processor fees are not tracked in your store ledger.
+              </p>
             </div>
 
-            <div className='divide-y divide-white/[0.07] text-xs sm:text-sm'>
-              <div className='py-3 flex items-center justify-between gap-4'>
-                <span className='text-zinc-300'>Sales kept (active orders)</span>
-                <span className='font-semibold text-white tabular-nums shrink-0'>
-                  {currency}{salesKept.toLocaleString('en-IN')}
+            <div className="divide-y divide-[var(--border)] text-xs sm:text-sm">
+              <div className="py-3 flex justify-between gap-4">
+                <span className="text-[var(--text-secondary)]">Merchandise Sales (Excl. Shipping)</span>
+                <span className="font-medium text-[var(--text-primary)] tabular-nums">
+                  {formatCurrency(merchandiseSalesExclShipping)}
                 </span>
               </div>
-
-              <div className='py-3 flex items-center justify-between gap-4'>
-                <span className='text-zinc-400'>Cancelled orders (excluded)</span>
-                <span className='font-medium text-zinc-500 tabular-nums shrink-0'>
-                  {currency}{cancelledTotal.toLocaleString('en-IN')}
+              <div className="py-3 flex justify-between gap-4">
+                <span className="text-[var(--text-secondary)]">Shipping Collected</span>
+                <span className="font-medium text-[var(--text-primary)] tabular-nums">
+                  {formatCurrency(shippingCollected)}
                 </span>
               </div>
-
+              <div className="py-3 flex justify-between gap-4">
+                <span className="text-[var(--text-secondary)]">Gross Active Sales</span>
+                <span className="font-semibold text-[var(--text-primary)] tabular-nums">
+                  {formatCurrency(grossActiveSales)}
+                </span>
+              </div>
+              <div className="py-3 flex justify-between gap-4">
+                <span className="text-[var(--text-secondary)]">Cancelled Orders (Excluded)</span>
+                <span className="text-[var(--text-secondary)] tabular-nums">
+                  {formatCurrency(cancelledTotal)}
+                </span>
+              </div>
               {groupedExpenses.map((g) => (
-                <div key={g.name} className='py-3 flex items-center justify-between gap-4'>
-                  <span className='text-zinc-400'>{g.name}</span>
-                  <span className='font-medium text-rose-400 tabular-nums shrink-0'>
-                    -{currency}{g.amount.toLocaleString('en-IN')}
+                <div key={g.name} className="py-3 flex justify-between gap-4">
+                  <span className="text-[var(--text-secondary)]">{g.name}</span>
+                  <span className="font-medium text-[var(--text-error)] tabular-nums">
+                    −{formatCurrency(g.amount)}
                   </span>
                 </div>
               ))}
-
-              <div className='pt-4 flex items-center justify-between gap-4 text-base font-bold'>
-                <span className='text-white'>Net balance</span>
-                <span className={`tabular-nums shrink-0 ${netProfit >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
-                  {netProfit < 0 ? '-' : ''}{currency}{Math.abs(netProfit).toLocaleString('en-IN')}
+              <div className="pt-4 flex justify-between gap-4 font-semibold">
+                <span>Sales Less Recorded Expenses</span>
+                <span className={`tabular-nums ${netCashBalance < 0 ? 'text-[var(--text-error)]' : 'text-[var(--text-success)]'}`}>
+                  {netCashBalance < 0 ? '−' : ''}
+                  {formatCurrency(Math.abs(netCashBalance))}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Where It Went */}
-          <div className='cirrel-panel rounded-[28px] p-6 space-y-4 w-full min-w-0'>
-            <div>
-              <h3 className='text-sm font-semibold text-white'>Expense breakdown</h3>
-              <p className='text-xs text-zinc-400 mt-0.5 tabular-nums'>
-                {currency}{totalExpenses.toLocaleString('en-IN')} total recorded
-              </p>
-            </div>
-
+          <div className="admin-card p-5 sm:p-6 space-y-4">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Expense Allocation
+            </h3>
             {groupedExpenses.length === 0 ? (
-              <div className='py-10 text-center space-y-3'>
-                <p className='text-xs text-zinc-400'>No expenses logged yet (₹0).</p>
+              <div className="py-10 text-center space-y-3">
+                <p className="text-xs text-[var(--text-secondary)]">
+                  No expenses logged yet.
+                </p>
                 <button
-                  type='button'
+                  type="button"
                   onClick={() => setShowModal(true)}
-                  className='glass-pill px-4 py-2 rounded-full text-xs font-semibold text-zinc-200 hover:text-white cursor-pointer'
+                  className="px-4 py-2 admin-btn-secondary text-xs font-medium cursor-pointer"
                 >
-                  + Log first expense
+                  Log First Expense
                 </button>
               </div>
             ) : (
-              <>
-                <div className='w-full h-3.5 rounded-full bg-white/[0.06] overflow-hidden flex gap-1 p-0.5'>
-                  {groupedExpenses.map((g) => (
-                    <div
-                      key={g.name}
-                      style={{ width: `${Math.max(8, g.pct)}%` }}
-                      className={`h-full rounded-full ${g.color}`}
-                    />
-                  ))}
-                </div>
-
-                <div className='space-y-3 pt-1 text-xs'>
-                  {groupedExpenses.map((g) => (
-                    <div key={g.name} className='flex items-center justify-between gap-4'>
-                      <div className='flex items-center gap-2 min-w-0'>
-                        <span className={`w-2.5 h-2.5 rounded-sm shrink-0 ${g.color}`} />
-                        <span className='text-zinc-200 font-medium truncate'>{g.name}</span>
-                      </div>
-                      <div className='flex items-center gap-3 tabular-nums shrink-0'>
-                        <span className='text-zinc-500'>{g.pct}%</span>
-                        <span className='font-bold text-white'>{currency}{g.amount.toLocaleString('en-IN')}</span>
-                      </div>
+              <div className="space-y-3.5 text-xs">
+                {groupedExpenses.map((g) => (
+                  <div key={g.name} className="space-y-1.5">
+                    <div className="flex justify-between">
+                      <span className="font-medium text-[var(--text-primary)]">{g.name}</span>
+                      <span className="tabular-nums text-[var(--text-secondary)]">
+                        {formatCurrency(g.amount)} ({g.pct}%)
+                      </span>
                     </div>
-                  ))}
-                </div>
-              </>
+                    <div className="w-full h-2 rounded-full bg-[var(--surface-subtle)] border border-[var(--border)] overflow-hidden">
+                      <div
+                        style={{ width: `${Math.max(4, g.pct)}%` }}
+                        className="h-full bg-[#14243D]"
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </div>
         </div>
       ) : (
-        <div className='cirrel-panel rounded-[28px] p-6 space-y-3'>
+        <div className="admin-card overflow-hidden">
           {loading ? (
-            <p className='text-xs text-zinc-500 py-8 text-center'>Loading expenses...</p>
+            <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
+              Loading expenses...
+            </p>
           ) : expenses.length === 0 ? (
-            <p className='text-xs text-zinc-500 py-8 text-center'>
-              No expenses recorded yet. Click "+ Add expense" to log a real business cost.
+            <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
+              No expenses recorded yet. Use Log Expense to record operational costs.
             </p>
           ) : (
-            <div className='divide-y divide-white/[0.07]'>
-              {expenses.map((exp) => (
-                <div key={exp._id} className='py-3.5 flex items-center justify-between gap-3 text-xs'>
-                  <div>
-                    <p className='font-semibold text-white'>{exp.note}</p>
-                    <p className='text-zinc-500 text-[11px]'>
-                      {exp.category} • {new Date(exp.date).toLocaleDateString('en-IN')}
-                    </p>
-                  </div>
-                  <div className='flex items-center gap-3'>
-                    <span className='font-bold text-rose-400 text-sm tabular-nums'>
-                      -{currency}{Number(exp.amount).toLocaleString('en-IN')}
-                    </span>
-                    <button
-                      type='button'
-                      onClick={() => removeExpense(exp._id)}
-                      className='glass-pill px-2.5 py-1 rounded-full text-[11px] text-zinc-400 hover:text-rose-400 cursor-pointer'
-                    >
-                      Remove
-                    </button>
-                  </div>
-                </div>
-              ))}
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[var(--surface-subtle)] border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                    <th className="py-3 px-4 font-semibold">Note</th>
+                    <th className="py-3 px-4 font-semibold">Category</th>
+                    <th className="py-3 px-4 font-semibold">Recorded By</th>
+                    <th className="py-3 px-4 font-semibold">Date</th>
+                    <th className="py-3 px-4 font-semibold text-right">Amount</th>
+                    <th className="py-3 px-4 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {expenses.map((exp) => (
+                    <tr key={exp._id}>
+                      <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
+                        {exp.note}
+                      </td>
+                      <td className="py-3 px-4 text-[var(--text-secondary)]">{exp.category}</td>
+                      <td className="py-3 px-4 text-[var(--text-secondary)]">
+                        {exp.addedBy || 'Admin'}
+                      </td>
+                      <td className="py-3 px-4 text-[var(--text-secondary)] tabular-nums">
+                        {new Date(exp.date).toLocaleDateString('en-IN')}
+                      </td>
+                      <td className="py-3 px-4 text-right font-semibold text-[var(--text-error)] tabular-nums">
+                        −{formatCurrency(exp.amount)}
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(exp)}
+                          className="px-2.5 py-1 rounded-[6px] border border-[#B91C1C]/40 dark:border-[#F87171]/40 text-[var(--text-error)] text-[11px] font-medium cursor-pointer"
+                        >
+                          Remove
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           )}
         </div>
       )}
 
-      {/* Add Expense Modal */}
       {showModal && (
-        <div className='fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4'>
-          <form onSubmit={addExpense} className='cirrel-panel bg-[#09090f]/95 rounded-[28px] p-6 max-w-md w-full space-y-4'>
-            <div className='flex items-center justify-between border-b border-white/10 pb-3'>
-              <h4 className='text-base font-bold text-white'>Add Expense</h4>
-              <button type='button' onClick={() => setShowModal(false)} className='glass-pill w-8 h-8 rounded-full text-zinc-400 cursor-pointer'>
+        <div
+          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+          onClick={() => setShowModal(false)}
+        >
+          <form
+            role="dialog"
+            aria-modal="true"
+            aria-label="Log business expense"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={addExpense}
+            className="admin-card p-6 max-w-md w-full space-y-4 shadow-xl"
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
+              <h3 className="text-base font-semibold text-[var(--text-primary)]">Log Expense</h3>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                aria-label="Close modal"
+                className="w-8 h-8 admin-btn-secondary flex items-center justify-center cursor-pointer"
+              >
                 ✕
               </button>
             </div>
 
-            <div className='space-y-1.5'>
-              <label className='text-xs text-zinc-400 block'>Category</label>
-              <select
-                value={expCategory}
-                onChange={(e) => setExpCategory(e.target.value)}
-                className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm'
+            <div className="space-y-3 text-xs">
+              <div className="space-y-1">
+                <label htmlFor="exp-cat" className="font-medium text-[var(--text-secondary)] block">
+                  Category
+                </label>
+                <select
+                  id="exp-cat"
+                  value={expCategory}
+                  onChange={(e) => setExpCategory(e.target.value)}
+                  className="w-full min-h-[40px] px-3 admin-input text-sm cursor-pointer"
+                >
+                  {EXPENSE_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="exp-amt" className="font-medium text-[var(--text-secondary)] block">
+                  Amount ({currency})
+                </label>
+                <input
+                  id="exp-amt"
+                  type="number"
+                  required
+                  min={1}
+                  value={expAmount}
+                  onChange={(e) => setExpAmount(e.target.value)}
+                  placeholder="500"
+                  className="w-full min-h-[40px] px-3 admin-input text-sm tabular-nums"
+                />
+              </div>
+
+              <div className="space-y-1">
+                <label htmlFor="exp-note" className="font-medium text-[var(--text-secondary)] block">
+                  Note
+                </label>
+                <input
+                  id="exp-note"
+                  type="text"
+                  value={expNote}
+                  onChange={(e) => setExpNote(e.target.value)}
+                  placeholder="e.g. Packaging cartons"
+                  className="w-full min-h-[40px] px-3 admin-input text-sm"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                className="min-h-[38px] px-4 admin-btn-secondary text-xs font-medium cursor-pointer"
               >
-                {Object.keys(EXPENSE_COLORS).map((c) => (
-                  <option key={c} value={c}>{c}</option>
-                ))}
-              </select>
-            </div>
-
-            <div className='space-y-1.5'>
-              <label className='text-xs text-zinc-400 block'>Amount ({currency})</label>
-              <input
-                type='number'
-                required
-                min={1}
-                value={expAmount}
-                onChange={(e) => setExpAmount(e.target.value)}
-                placeholder='500'
-                className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm tabular-nums'
-              />
-            </div>
-
-            <div className='space-y-1.5'>
-              <label className='text-xs text-zinc-400 block'>Note</label>
-              <input
-                type='text'
-                value={expNote}
-                onChange={(e) => setExpNote(e.target.value)}
-                placeholder='e.g. Packaging boxes'
-                className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm'
-              />
-            </div>
-
-            <div className='flex justify-end gap-2 pt-2'>
-              <button type='button' onClick={() => setShowModal(false)} className='glass-pill px-4 py-2 rounded-full text-xs font-semibold text-zinc-300 cursor-pointer'>
                 Cancel
               </button>
-              <button type='submit' disabled={saving} className='btn-violet px-5 py-2 rounded-full text-xs font-semibold cursor-pointer disabled:opacity-50'>
+              <button
+                type="submit"
+                disabled={saving}
+                className="min-h-[38px] px-5 admin-btn-primary text-xs font-medium cursor-pointer disabled:opacity-50"
+              >
                 {saving ? 'Saving...' : 'Save Expense'}
               </button>
             </div>
           </form>
         </div>
       )}
-    </div>
-  )
-}
 
-export default Finances
+      <ConfirmDialog
+        isOpen={Boolean(deleteTarget)}
+        title="Remove Expense Entry?"
+        message={`Delete "${deleteTarget?.note}" (${formatCurrency(deleteTarget?.amount)}) from the expense ledger?`}
+        confirmLabel="Remove"
+        destructive
+        onConfirm={confirmDeleteExpense}
+        onCancel={() => setDeleteTarget(null)}
+      />
+    </div>
+  );
+};
+
+export default Finances;

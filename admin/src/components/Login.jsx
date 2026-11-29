@@ -1,236 +1,248 @@
-import React, { useEffect, useRef, useState } from 'react'
-import axios from 'axios'
-import { backendUrl } from '../App'
-import { toast } from 'react-toastify'
+import { useEffect, useRef, useState } from 'react';
+import axios from 'axios';
+import { ADMIN_SUPPORT_EMAIL, backendUrl } from '../utils/config';
+import { toast } from 'react-toastify';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const Login = ({ setToken }) => {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [hasCustomVideo, setHasCustomVideo] = useState(false)
-  const canvasRef = useRef(null)
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({ email: '', password: '' });
 
-  // Live 60fps Encrypted Network & Radar Motion Background (plays until custom admin-bg.mp4 is added)
+  const mountedRef = useRef(true);
+  const abortRef = useRef(null);
+
   useEffect(() => {
-    if (hasCustomVideo) return;
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-
-    let animationId;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
-
-    const handleResize = () => {
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
-    };
-    window.addEventListener('resize', handleResize);
-
-    const nodeCount = 68;
-    const nodes = Array.from({ length: nodeCount }, () => ({
-      x: Math.random() * width,
-      y: Math.random() * height,
-      vx: (Math.random() - 0.5) * 0.55,
-      vy: (Math.random() - 0.5) * 0.55,
-      radius: Math.random() * 1.8 + 1,
-      accent: Math.random() > 0.72,
-    }));
-
-    let scanY = 0;
-    let pulseRadius = 0;
-
-    const render = () => {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
-      ctx.fillRect(0, 0, width, height);
-
-      // Subtle radar pulse ring from center
-      pulseRadius = (pulseRadius + 0.9) % Math.max(width, height) * 0.55;
-      ctx.beginPath();
-      ctx.arc(width / 2, height / 2, pulseRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = `rgba(139, 92, 246, ${Math.max(0, 0.16 - pulseRadius / 3200)})`;
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
-      // Slow horizontal security scanner beam
-      scanY = (scanY + 0.85) % height;
-      const beam = ctx.createLinearGradient(0, scanY - 40, 0, scanY + 40);
-      beam.addColorStop(0, 'rgba(139, 92, 246, 0)');
-      beam.addColorStop(0.5, 'rgba(139, 92, 246, 0.08)');
-      beam.addColorStop(1, 'rgba(139, 92, 246, 0)');
-      ctx.fillStyle = beam;
-      ctx.fillRect(0, scanY - 40, width, 80);
-
-      // Move & draw nodes + connecting network edges
-      for (let i = 0; i < nodes.length; i++) {
-        const a = nodes[i];
-        a.x += a.vx;
-        a.y += a.vy;
-
-        if (a.x < 0 || a.x > width) a.vx *= -1;
-        if (a.y < 0 || a.y > height) a.vy *= -1;
-
-        for (let j = i + 1; j < nodes.length; j++) {
-          const b = nodes[j];
-          const dx = a.x - b.x;
-          const dy = a.y - b.y;
-          const dist = Math.hypot(dx, dy);
-
-          if (dist < 155) {
-            const alpha = (1 - dist / 155) * 0.28;
-            ctx.beginPath();
-            ctx.moveTo(a.x, a.y);
-            ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = a.accent
-              ? `rgba(167, 139, 250, ${alpha})`
-              : `rgba(99, 102, 241, ${alpha * 0.85})`;
-            ctx.lineWidth = 0.8;
-            ctx.stroke();
-          }
-        }
-
-        ctx.beginPath();
-        ctx.arc(a.x, a.y, a.radius, 0, Math.PI * 2);
-        ctx.fillStyle = a.accent ? 'rgba(196, 181, 253, 0.9)' : 'rgba(129, 140, 248, 0.7)';
-        ctx.fill();
-      }
-
-      animationId = requestAnimationFrame(render);
-    };
-
-    ctx.fillStyle = '#000000';
-    ctx.fillRect(0, 0, width, height);
-    render();
-
+    mountedRef.current = true;
     return () => {
-      cancelAnimationFrame(animationId);
-      window.removeEventListener('resize', handleResize);
+      mountedRef.current = false;
+      abortRef.current?.abort();
     };
-  }, [hasCustomVideo]);
+  }, []);
+
+  const validate = () => {
+    const next = { email: '', password: '' };
+    const cleanEmail = email.trim();
+    if (!cleanEmail || !EMAIL_RE.test(cleanEmail)) {
+      next.email = 'Enter a valid email address.';
+    }
+    if (!password) {
+      next.password = 'Enter your password.';
+    }
+    setFieldErrors(next);
+    return !next.email && !next.password;
+  };
 
   const onSubmitHandler = async (e) => {
+    e.preventDefault();
+    if (submitting) return;
+    setErrorMessage('');
+
+    if (!validate()) return;
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    setSubmitting(true);
+
     try {
-      e.preventDefault();
-      const response = await axios.post(backendUrl + '/api/user/admin', { email, password })
-      if (response.data.success) {
-        setToken(response.data.token)
-        toast.success("X-Shop Admin Logged In Successfully!")
+      const response = await axios.post(
+        `${backendUrl}/api/user/admin`,
+        { email: email.trim(), password },
+        { timeout: 12000, signal: controller.signal }
+      );
+
+      if (!mountedRef.current || controller.signal.aborted) return;
+
+      if (response.data?.success && response.data.token) {
+        toast.success('Signed in to X·SHOP Admin');
+        setToken(response.data.token);
       } else {
-        toast.error(response.data.message)
+        // Unified message avoids exposing whether an email account exists
+        setErrorMessage('Incorrect email or password. Please try again.');
       }
     } catch (error) {
-      console.log(error);
-      toast.error(error.message)
+      if (
+        !mountedRef.current ||
+        controller.signal.aborted ||
+        error?.code === 'ERR_CANCELED' ||
+        error?.name === 'CanceledError'
+      ) {
+        return;
+      }
+
+      const status = error?.response?.status;
+      if (!error?.response || error?.code === 'ECONNABORTED') {
+        setErrorMessage('Unable to connect. Please try again shortly.');
+      } else if (status >= 500) {
+        setErrorMessage('Sign-in is temporarily unavailable. Please try again later.');
+      } else if (status === 429) {
+        setErrorMessage('Too many sign-in attempts. Please wait a moment and try again.');
+      } else {
+        setErrorMessage('Incorrect email or password. Please try again.');
+      }
+
+      if (import.meta.env.DEV) {
+        console.warn('[X·SHOP Admin Auth] Sign-in unsuccessful, status:', status || error?.code || 'network');
+      }
+    } finally {
+      if (mountedRef.current && abortRef.current === controller) {
+        abortRef.current = null;
+        setSubmitting(false);
+      }
     }
-  }
+  };
 
   return (
-    <div className='relative min-h-screen w-full flex items-center justify-center px-4 overflow-hidden bg-black'>
-      {/* 1. Built-in Live Animated Cyber Network Canvas */}
-      {!hasCustomVideo && (
-        <canvas
-          ref={canvasRef}
-          className='pointer-events-none absolute inset-0 w-full h-full z-0'
-        />
-      )}
-
-      {/* 2. Auto-Switch Local Video Slot (Drop your own video at: admin/public/admin-bg.mp4) */}
-      <video
-        autoPlay
-        loop
-        muted
-        playsInline
-        onCanPlay={() => setHasCustomVideo(true)}
-        onError={() => setHasCustomVideo(false)}
-        className={`pointer-events-none absolute inset-0 w-full h-full object-cover z-[1] transition-opacity duration-700 ${
-          hasCustomVideo ? 'opacity-50 scale-105' : 'opacity-0'
-        }`}
-      >
-        <source src='/admin-bg.mp4' type='video/mp4' />
-      </video>
-
-      {/* Dark Security Grid + Vignette Overlay */}
-      <div
-        className='pointer-events-none absolute inset-0 z-[2] opacity-25'
-        style={{
-          backgroundImage:
-            'linear-gradient(rgba(139,92,246,0.12) 1px, transparent 1px), linear-gradient(90deg, rgba(139,92,246,0.12) 1px, transparent 1px)',
-          backgroundSize: '44px 44px',
-        }}
-      />
-      <div
-        className='pointer-events-none absolute inset-0 z-[2]'
-        style={{
-          background:
-            'radial-gradient(circle at 50% 45%, rgba(139,92,246,0.14) 0%, rgba(0,0,0,0.62) 55%, rgba(0,0,0,0.95) 100%)',
-        }}
-      />
-
-      {/* Restricted Admin Console Glass Card */}
-      <div className='relative z-10 rounded-3xl px-7 py-9 sm:px-9 max-w-[420px] w-full space-y-6 bg-[#07070b]/82 backdrop-blur-2xl border border-violet-400/25 shadow-[0_30px_90px_rgba(0,0,0,0.95),0_0_45px_-15px_rgba(139,92,246,0.4)]'>
-        
-        {/* Restricted Badge */}
-        <div className='flex justify-center'>
-          <span className='inline-flex items-center gap-2 px-3 py-1 rounded-full bg-violet-500/15 border border-violet-400/30 text-[10px] font-bold tracking-[0.2em] text-violet-300 uppercase'>
-            <span className='w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse' />
-            Restricted Admin Console
-          </span>
-        </div>
-
-        {/* Header */}
-        <div className='text-center space-y-2'>
-          <div className='w-12 h-12 rounded-2xl btn-violet flex items-center justify-center mx-auto mb-2'>
-            <svg className='w-6 h-6 text-white' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth='2'>
-              <path strokeLinecap='round' strokeLinejoin='round' d='M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z' />
-            </svg>
+    <div className="min-h-screen w-full flex items-center justify-center px-4 py-12 bg-[var(--app-bg)]">
+      <div className="w-full max-w-[400px] admin-card p-7 sm:p-8 space-y-6">
+        <div className="space-y-3 border-b border-[var(--border)] pb-5">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-[6px] bg-[#14243D] text-white flex items-center justify-center font-semibold text-sm">
+              X
+            </div>
+            <div>
+              <p className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
+                X·SHOP Operations
+              </p>
+              <p className="text-xs text-[var(--text-secondary)]">Store Administration</p>
+            </div>
           </div>
-          <h2 className='text-xl font-bold tracking-tight text-white'>X-Shop Control Center</h2>
-          <p className='text-xs text-zinc-400'>Authorized administrators only. All sessions are encrypted.</p>
+          <h1 className="text-xl font-semibold text-[var(--text-primary)] pt-1">
+            Sign in to Admin Console
+          </h1>
+          <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+            Authorized team members only. Sign in with your administrator credentials.
+          </p>
         </div>
 
-        <form onSubmit={onSubmitHandler} className='space-y-4'>
-          <div className='space-y-1.5'>
-            <label className='text-[11px] font-semibold tracking-wider text-zinc-400 uppercase block'>
-              Admin Email
+        <form onSubmit={onSubmitHandler} noValidate className="space-y-4">
+          {errorMessage && (
+            <div
+              role="alert"
+              className="p-3 rounded-[6px] border border-[#B91C1C]/35 dark:border-[#F87171]/40 bg-red-50/70 dark:bg-red-950/30 text-xs text-[var(--text-error)] leading-relaxed"
+            >
+              {errorMessage}
+            </div>
+          )}
+
+          <div className="space-y-1.5">
+            <label
+              htmlFor="admin-login-email"
+              className="block text-xs font-medium text-[var(--text-primary)]"
+            >
+              Email Address
             </label>
             <input
-              onChange={(e) => setEmail(e.target.value)}
-              value={email}
+              id="admin-login-email"
+              name="email"
               type="email"
               required
+              autoComplete="username"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (fieldErrors.email) setFieldErrors((prev) => ({ ...prev, email: '' }));
+                if (errorMessage) setErrorMessage('');
+              }}
+              aria-invalid={Boolean(fieldErrors.email)}
+              aria-describedby={fieldErrors.email ? 'admin-email-error' : undefined}
               placeholder="admin@xshop.com"
-              className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm placeholder:text-zinc-600'
+              className={`w-full min-h-[42px] px-3.5 admin-input text-sm ${
+                fieldErrors.email ? 'border-[#B91C1C] dark:border-[#F87171]' : ''
+              }`}
             />
+            {fieldErrors.email && (
+              <p id="admin-email-error" className="text-[11px] text-[var(--text-error)]">
+                {fieldErrors.email}
+              </p>
+            )}
           </div>
 
-          <div className='space-y-1.5'>
-            <label className='text-[11px] font-semibold tracking-wider text-zinc-400 uppercase block'>
-              Access Key / Password
+          <div className="space-y-1.5">
+            <label
+              htmlFor="admin-login-password"
+              className="block text-xs font-medium text-[var(--text-primary)]"
+            >
+              Password
             </label>
-            <input
-              onChange={(e) => setPassword(e.target.value)}
-              value={password}
-              type="password"
-              required
-              placeholder="••••••••"
-              className='w-full glass-input rounded-xl px-3.5 py-2.5 text-sm placeholder:text-zinc-600'
-            />
+            <div className="relative flex items-center">
+              <input
+                id="admin-login-password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (fieldErrors.password) setFieldErrors((prev) => ({ ...prev, password: '' }));
+                  if (errorMessage) setErrorMessage('');
+                }}
+                aria-invalid={Boolean(fieldErrors.password)}
+                aria-describedby={fieldErrors.password ? 'admin-password-error' : undefined}
+                placeholder="Enter password"
+                className={`w-full min-h-[42px] pl-3.5 pr-12 admin-input text-sm ${
+                  fieldErrors.password ? 'border-[#B91C1C] dark:border-[#F87171]' : ''
+                }`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                aria-pressed={showPassword}
+                className="absolute right-0.5 min-w-[42px] min-h-[40px] flex items-center justify-center rounded-[5px] text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
+              >
+                {showPassword ? (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.242 4.242L9.88 9.88" />
+                  </svg>
+                ) : (
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                )}
+              </button>
+            </div>
+            {fieldErrors.password && (
+              <p id="admin-password-error" className="text-[11px] text-[var(--text-error)]">
+                {fieldErrors.password}
+              </p>
+            )}
           </div>
 
           <button
-            type='submit'
-            className='w-full py-3 px-4 rounded-xl btn-primary font-semibold text-sm cursor-pointer mt-2'
+            type="submit"
+            disabled={submitting}
+            className="w-full min-h-[44px] admin-btn-primary text-sm font-medium flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
           >
-            Authenticate & Enter Console
+            {submitting && (
+              <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeOpacity="0.3" strokeWidth="3" />
+                <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+              </svg>
+            )}
+            <span>{submitting ? 'Signing in...' : 'Sign In'}</span>
           </button>
         </form>
 
-        <div className='pt-2 border-t border-white/[0.08] flex items-center justify-between text-[11px] text-zinc-500'>
-          <span>X-Shop Cloud Node</span>
-          <span className='font-mono text-zinc-400'>TLS 1.3 • JWT</span>
+        <div className="border-t border-[var(--border)] pt-4 text-[11px] text-[var(--text-secondary)] leading-relaxed">
+          Forgot your password or locked out? Contact the Primary Admin or{' '}
+          <a
+            href={`mailto:${ADMIN_SUPPORT_EMAIL}`}
+            className="text-[var(--text-accent)] underline underline-offset-2"
+          >
+            {ADMIN_SUPPORT_EMAIL}
+          </a>
+          .
         </div>
       </div>
     </div>
-  )
-}
+  );
+};
 
-export default Login
+export default Login;

@@ -1,53 +1,55 @@
-import React from 'react';
+import { Suspense, lazy } from 'react';
 import { Routes, Route } from 'react-router-dom';
-import Home from './pages/Home';
-import Collection from './pages/Collection';
-import About from './pages/About';
-import Contact from './pages/Contact';
-import Product from './pages/Product';
-import Cart from './pages/Cart';
-import Login from './pages/Login';
-import PlaceOrder from './pages/PlaceOrder';
-import Orders from './pages/Orders';
-import Verify from './pages/Verify';
-import Profile from './pages/Profile';
-import Wishlist from './pages/Wishlist';
+import AnnouncementBar from './components/AnnouncementBar';
 import Navbar from './components/Navbar';
+import CartDrawer from './components/CartDrawer';
 import Footer from './components/Footer';
-import SearchBar from './components/SearchBar';
+import Home from './pages/Home';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
+const Collection = lazy(() => import('./pages/Collection'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Product = lazy(() => import('./pages/Product'));
+const Cart = lazy(() => import('./pages/Cart'));
+const Login = lazy(() => import('./pages/Login'));
+const PlaceOrder = lazy(() => import('./pages/PlaceOrder'));
+const Orders = lazy(() => import('./pages/Orders'));
+const Verify = lazy(() => import('./pages/Verify'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Wishlist = lazy(() => import('./pages/Wishlist'));
+const Search = lazy(() => import('./pages/Search'));
+const PolicyPage = lazy(() => import('./pages/PolicyPage'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+const RouteFallback = () => (
+  <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-16">
+    <div className="h-64 w-full luxury-skeleton" />
+  </div>
+);
+
 const App = () => {
   return (
-    <div className="relative min-h-screen w-full bg-[#000000] text-zinc-100 overflow-x-hidden flex flex-col">
-      {/* Subtle Ambient Violet/Indigo Spotlights on Pure Black (Matches Admin Panel) */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
-        <div
-          className="absolute -top-40 left-1/4 w-[560px] h-[380px] rounded-full opacity-25"
-          style={{
-            background: 'radial-gradient(circle, rgba(139,92,246,0.55) 0%, rgba(0,0,0,0) 70%)',
-            filter: 'blur(95px)',
-          }}
-        />
-        <div
-          className="absolute bottom-0 right-1/5 w-[480px] h-[340px] rounded-full opacity-20"
-          style={{
-            background: 'radial-gradient(circle, rgba(99,102,241,0.5) 0%, rgba(0,0,0,0) 70%)',
-            filter: 'blur(100px)',
-          }}
-        />
+    <div className="min-h-screen w-full bg-white text-[#262626] flex flex-col">
+      <a href="#main-content" className="skip-link">
+        Skip to content
+      </a>
+
+      <div role="region" aria-label="Notifications">
+        <ToastContainer theme="light" position="bottom-right" autoClose={3000} />
       </div>
 
-      <ToastContainer theme="dark" position="bottom-right" />
+      <AnnouncementBar />
+      <Navbar />
+      <CartDrawer />
 
-      <div className="relative z-10 flex flex-col min-h-screen">
-        <Navbar />
-        <SearchBar />
-        <main className="flex-1 w-full">
+      <main id="main-content" className="flex-1 w-full">
+        <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/collection" element={<Collection />} />
+            <Route path="/search" element={<Search />} />
             <Route path="/about" element={<About />} />
             <Route path="/contact" element={<Contact />} />
             <Route path="/product/:productId" element={<Product />} />
@@ -58,10 +60,15 @@ const App = () => {
             <Route path="/verify" element={<Verify />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/wishlist" element={<Wishlist />} />
+            <Route path="/shipping" element={<PolicyPage type="shipping" />} />
+            <Route path="/privacy" element={<PolicyPage type="privacy" />} />
+            <Route path="/terms" element={<PolicyPage type="terms" />} />
+            <Route path="*" element={<NotFound />} />
           </Routes>
-        </main>
-        <Footer />
-      </div>
+        </Suspense>
+      </main>
+
+      <Footer />
     </div>
   );
 };

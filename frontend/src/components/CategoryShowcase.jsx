@@ -1,71 +1,126 @@
-import React, { useContext } from 'react';
-import { ShopContext } from '../context/ShopContext';
-import ProductSkeleton from './ProductSkeleton';
+import { Link } from 'react-router-dom';
+import { editorialAssets } from '../assets/assets';
 
-const CategoryShowcase = ({ title = '', items = [] }) => {
-  const { navigate, products, productsLoading } = useContext(ShopContext);
-  const isLoading = productsLoading || !products || products.length === 0;
-
-  if (!isLoading && (!items || items.length === 0)) return null;
-
-  const words = title.trim().split(' ');
-  const lastWord = words.pop();
-  const firstPart = words.join(' ');
-
+const CategoryShowcase = () => {
   return (
-    <div className="bg-[#0b0b0b] border border-neutral-800 rounded-3xl overflow-hidden shadow-xl w-full">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 sm:px-6 py-4 border-b border-neutral-800 bg-[#111111]">
-        <div className="inline-flex items-center gap-3">
-          <h2 className="text-base sm:text-2xl font-extrabold tracking-wide text-white uppercase truncate">
-            {firstPart} <span className="text-[#ffc200]">{lastWord}</span>
+    <section aria-labelledby="categories-heading" className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-20">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
+        <div>
+          <p className="text-[11px] font-medium tracking-[0.2em] text-[#666666] uppercase">
+            Departments
+          </p>
+          <h2 id="categories-heading" className="font-serif text-3xl sm:text-4xl font-medium text-[#262626] mt-1">
+            Shop by Category
           </h2>
-          <span className="w-6 sm:w-9 h-[3px] bg-[#ffc200] rounded-full shrink-0"></span>
         </div>
-
-        <button
-          onClick={() => navigate('/collection')}
-          className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#ffc200] hover:bg-[#ffcf33] text-black flex items-center justify-center text-sm font-extrabold transition cursor-pointer shadow shrink-0"
+        <Link
+          to="/collection"
+          className="text-xs font-medium tracking-[0.14em] uppercase text-[#14243D] border-b border-[#14243D] pb-0.5 self-start sm:self-auto"
         >
-          →
-        </button>
+          View All Catalog
+        </Link>
       </div>
 
-      {/* Fully Responsive Grid without side cuts */}
-      <div className="p-3 sm:p-6 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-5 w-full">
-        {isLoading
-          ? Array.from({ length: 4 }).map((_, idx) => (
-              <ProductSkeleton key={idx} />
-            ))
-          : items.slice(0, 4).map((item, idx) => (
-              <div
-                key={item.id || idx}
-                onClick={() => {
-                  navigate(`/product/${item.id}`);
-                  window.scrollTo(0, 0);
-                }}
-                className="group bg-[#121212] border border-neutral-800 rounded-2xl overflow-hidden hover:border-[#ffc200] transition cursor-pointer flex flex-col justify-between"
-              >
-                <div className="w-full aspect-[3/4] bg-neutral-900 overflow-hidden relative">
-                  <img
-                    src={item.image}
-                    alt={item.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-                  />
-                </div>
-                <div className="p-3">
-                  <p className="text-xs sm:text-sm font-medium text-gray-200 truncate">
-                    {item.title}
-                  </p>
-                  <p className="text-xs sm:text-base font-extrabold text-[#ffc200] mt-1">
-                    {item.offer}
-                  </p>
-                </div>
+      {/* Asymmetric Editorial Grid */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6">
+        {/* Primary Tall Feature: Women */}
+        <Link
+          to="/collection?category=Women"
+          onClick={() => window.scrollTo(0, 0)}
+          className="group lg:col-span-6 flex flex-col border border-[#E5E5E5] bg-white overflow-hidden"
+        >
+          <div className="aspect-[3/4] w-full overflow-hidden bg-[#F5F5F3]">
+            <img
+              src={editorialAssets.women}
+              alt="Women ready-to-wear collection featuring tailored midnight navy outerwear"
+              width="747"
+              height="1000"
+              loading="lazy"
+              decoding="async"
+              className="w-full h-full object-cover object-center group-hover:scale-[1.03] transition-transform duration-700"
+            />
+          </div>
+          <div className="p-5 sm:p-6 bg-white border-t border-[#E5E5E5] flex items-center justify-between gap-4 mt-auto">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#666666]">Department</p>
+              <h3 className="font-serif text-2xl sm:text-3xl font-medium text-[#262626] mt-0.5">
+                Women
+              </h3>
+            </div>
+            <span className="text-xs font-medium tracking-[0.14em] uppercase text-[#14243D] group-hover:translate-x-1 transition-transform">
+              Explore →
+            </span>
+          </div>
+        </Link>
+
+        {/* Secondary Stacked / Paired Features: Men & Kids */}
+        <div className="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 lg:grid-rows-2 gap-5 lg:gap-6">
+          <Link
+            to="/collection?category=Men"
+            onClick={() => window.scrollTo(0, 0)}
+            className="group grid grid-cols-1 lg:grid-cols-12 lg:h-full border border-[#E5E5E5] bg-white overflow-hidden"
+          >
+            <div className="lg:col-span-6 aspect-[3/4] lg:aspect-auto lg:h-full bg-[#F5F5F3] overflow-hidden">
+              <img
+                src={editorialAssets.men}
+                alt="Men tailoring and essentials in midnight navy and grey knitwear"
+                width="747"
+                height="1000"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700"
+              />
+            </div>
+            <div className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between bg-white">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#666666]">Department</p>
+                <h3 className="font-serif text-2xl sm:text-3xl font-medium text-[#262626] mt-1">
+                  Men
+                </h3>
+                <p className="text-xs text-[#666666] mt-2 leading-relaxed">
+                  Structured layers, everyday shirts, and tailored trousers.
+                </p>
               </div>
-            ))}
+              <span className="text-xs font-medium tracking-[0.14em] uppercase text-[#14243D] mt-4 inline-block group-hover:translate-x-1 transition-transform">
+                Explore →
+              </span>
+            </div>
+          </Link>
+
+          <Link
+            to="/collection?category=Kids"
+            onClick={() => window.scrollTo(0, 0)}
+            className="group grid grid-cols-1 lg:grid-cols-12 lg:h-full border border-[#E5E5E5] bg-white overflow-hidden"
+          >
+            <div className="lg:col-span-6 aspect-[3/4] lg:aspect-auto lg:h-full bg-[#F5F5F3] overflow-hidden">
+              <img
+                src={editorialAssets.kids}
+                alt="Kids collection featuring knit cardigans and cotton shirts"
+                width="747"
+                height="1000"
+                loading="lazy"
+                decoding="async"
+                className="w-full h-full object-cover object-top group-hover:scale-[1.03] transition-transform duration-700"
+              />
+            </div>
+            <div className="lg:col-span-6 p-5 sm:p-6 flex flex-col justify-between bg-white">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#666666]">Department</p>
+                <h3 className="font-serif text-2xl sm:text-3xl font-medium text-[#262626] mt-1">
+                  Kids
+                </h3>
+                <p className="text-xs text-[#666666] mt-2 leading-relaxed">
+                  Soft pure-cotton tops, knitwear, and comfortable trousers.
+                </p>
+              </div>
+              <span className="text-xs font-medium tracking-[0.14em] uppercase text-[#14243D] mt-4 inline-block group-hover:translate-x-1 transition-transform">
+                Explore →
+              </span>
+            </div>
+          </Link>
+        </div>
       </div>
-    </div>
+    </section>
   );
 };
 

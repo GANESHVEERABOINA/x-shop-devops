@@ -1,60 +1,72 @@
-import express from 'express'
-import cors from 'cors'
-import 'dotenv/config'
-import mongoose from 'mongoose'
-import connectDB from './config/mongodb.js'
-import connectCloudinary from './config/cloudinary.js'
-import userRouter from './routes/userRoute.js'
-import productRouter from './routes/productRoute.js'
-import cartRouter from './routes/cartRoute.js'
-import orderRouter from './routes/orderRoute.js'
-import adminRouter from './routes/adminRoute.js'
-import couponRouter from './routes/couponRoute.js'
+import 'dotenv/config';
+import mongoose from 'mongoose';
+import connectDB from './config/mongodb.js';
+import connectCloudinary from './config/cloudinary.js';
+import { createApp } from './app.js';
 
-// App Config
-const app = express()
-const port = process.env.PORT || 4000
+const REQUIRED_BOOT_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'];
 
-// middlewares
-app.use(express.json())
-const corsOptions = {
-    origin: process.env.FRONTEND_URL || '*', 
-    credentials: true
-}
-app.use(cors(corsOptions))
+const validateStartupConfig = () => {
+  const missing = REQUIRED_BOOT_ENV.filter(
+    (key) => typeof process.env[key] !== 'string' || !process.env[key].trim()
+  );
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variable(s): ${missing.join(', ')}`);
+  }
+};
 
-// api endpoints
-app.use('/api/user', userRouter)
-app.use('/api/product', productRouter)
-app.use('/api/cart', cartRouter)
-app.use('/api/order', orderRouter)
-app.use('/api/admin', adminRouter)
-app.use('/api/coupon', couponRouter)
+const app = createApp();
+const port = Number(process.env.PORT) || 4000;
 
-app.get('/', (req, res) => {
-    res.send("API Working")
-})
+let httpServer = null;
+let shuttingDown = false;
 
-app.get('/healthz', (_req, res) => {
-    res.status(200).json({ status: 'ok' })
-})
+const shutdown = (signal) => {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`Received ${signal}, starting graceful shutdown...`);
 
-app.get('/readyz', (_req, res) => {
-    const ready = mongoose.connection.readyState === 1
-    res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'not-ready' })
-})
+  const forceExitTimer = setTimeout(() => {
+    console.error('Graceful shutdown timed out; forcing exit');
+    process.exit(1);
+  }, 10000);
+  forceExitTimer.unref();
+
+  const closeDbAndExit = async () => {
+    try {
+      if (mongoose.connection.readyState !== 0) {
+        await mongoose.connection.close();
+      }
+      process.exit(0);
+    } catch {
+      process.exit(1);
+    }
+  };
+
+  if (httpServer) {
+    httpServer.close(() => {
+      closeDbAndExit();
+    });
+  } else {
+    closeDbAndExit();
+  }
+};
+
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));
 
 const start = async () => {
-    try {
-        await connectDB()
-        connectCloudinary()
-        app.listen(port, '0.0.0.0', () => {
-            console.log(`Server started on PORT: ${port}`)
-        })
-    } catch (error) {
-        console.error('Backend startup failed:', error)
-        process.exit(1)
-    }
-}
+  try {
+    validateStartupConfig();
+    await connectDB();
+    await connectCloudinary();
+    httpServer = app.listen(port, '0.0.0.0', () => {
+      console.log(`Server started on PORT: ${port}`);
+    });
+  } catch (error) {
+    console.error('Backend startup failed:', error?.message || 'Unexpected error');
+    process.exit(1);
+  }
+};
 
-start()
+start();

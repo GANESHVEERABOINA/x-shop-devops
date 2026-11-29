@@ -1,28 +1,32 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { ShopContext } from '../context/ShopContext';
+import { useContext, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { ShopContext } from '../context/shopContext';
 import CartTotal from '../components/CartTotal';
 import { toast } from 'react-toastify';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { PRODUCT_IMAGE_FALLBACK, handleProductImageError } from '../assets/assets';
 
 const Cart = () => {
-  const { products, currency, cartItems, updateQuantity, navigate, token } = useContext(ShopContext);
-  const [cartData, setCartData] = useState([]);
+  const { products, cartItems, updateQuantity, navigate, token, formatPrice } =
+    useContext(ShopContext);
 
-  useEffect(() => {
-    if (products.length > 0) {
-      const tempData = [];
-      for (const items in cartItems) {
-        for (const item in cartItems[items]) {
-          if (cartItems[items][item] > 0) {
-            tempData.push({
-              _id: items,
-              size: item,
-              quantity: cartItems[items][item],
-            });
-          }
+  useDocumentTitle('Shopping Bag');
+
+  const cartLines = useMemo(() => {
+    const temp = [];
+    for (const itemId of Object.keys(cartItems)) {
+      const product = products.find((p) => p._id === itemId);
+      if (!product) continue;
+      const sizesMap = cartItems[itemId];
+      if (!sizesMap || typeof sizesMap !== 'object') continue;
+      for (const size of Object.keys(sizesMap)) {
+        const quantity = Number(sizesMap[size] || 0);
+        if (quantity > 0) {
+          temp.push({ product, size, quantity });
         }
       }
-      setCartData(tempData);
     }
+    return temp;
   }, [cartItems, products]);
 
   const handleProceedToCheckout = () => {
@@ -38,119 +42,120 @@ const Cart = () => {
   };
 
   return (
-    <div className="max-w-[1400px] mx-auto px-4 sm:px-6 pt-8 pb-20 text-zinc-100">
-      <div className="mb-8 border-b border-white/[0.08] pb-5 flex items-end justify-between">
+    <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E5E5E5] pb-5 mb-8">
         <div>
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-violet-400 uppercase mb-1">
+          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#666666]">
             Bag
           </p>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-            Your Cart
+          <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#262626] mt-1">
+            Your Shopping Bag
           </h1>
         </div>
-        {cartData.length > 0 && (
-          <span className="glass-pill px-3 py-1 rounded-full text-xs font-medium text-zinc-400 tabular-nums">
-            {cartData.length} item{cartData.length > 1 ? 's' : ''}
-          </span>
+        {cartLines.length > 0 && (
+          <p className="text-xs text-[#666666] tabular-nums">
+            {cartLines.reduce((acc, item) => acc + item.quantity, 0)} item(s)
+          </p>
         )}
       </div>
 
-      {cartData.length === 0 ? (
-        <div className="glass-card rounded-3xl py-20 px-6 text-center space-y-5 max-w-2xl mx-auto">
-          <div className="w-12 h-12 rounded-2xl bg-white/[0.05] border border-white/10 flex items-center justify-center mx-auto text-zinc-400">
-            <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-              <path strokeLinecap="round" strokeLinejoin="round" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
-            </svg>
-          </div>
-          <div className="space-y-1.5">
-            <p className="text-base font-semibold text-white">Your cart is empty</p>
-            <p className="text-xs text-zinc-500">
-              Looks like you have not added any products yet.
+      {cartLines.length === 0 ? (
+        <div className="border border-[#E5E5E5] bg-[#F5F5F3] py-20 px-6 text-center space-y-5 max-w-2xl mx-auto">
+          <div className="space-y-2">
+            <h2 className="font-serif text-3xl font-medium text-[#262626]">
+              Your shopping bag is empty
+            </h2>
+            <p className="text-xs text-[#666666]">
+              Browse our ready-to-wear collections to add garments to your bag.
             </p>
           </div>
-          <button
-            onClick={() => {
-              navigate('/collection');
-              window.scrollTo(0, 0);
-            }}
-            className="btn-primary px-6 py-3 rounded-xl text-xs sm:text-sm font-semibold cursor-pointer"
+          <Link
+            to="/collection"
+            onClick={() => window.scrollTo(0, 0)}
+            className="inline-flex items-center justify-center min-h-[46px] px-7 bg-[#14243D] hover:bg-[#0F1C30] text-white text-xs font-medium tracking-[0.14em] uppercase transition-colors"
           >
-            Explore Collection →
-          </button>
+            Explore Collection
+          </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {/* Cart Items */}
-          <div className="lg:col-span-8 space-y-3">
-            {cartData.map((item, index) => {
-              const productData = products.find((product) => product._id === item._id);
-              if (!productData) return null;
-              const imgUrl = Array.isArray(productData.image)
-                ? productData.image[0]
-                : productData.image;
-
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+          <div className="lg:col-span-8 divide-y divide-[#E5E5E5] border-y border-[#E5E5E5]">
+            {cartLines.map(({ product, size, quantity }) => {
+              const imgUrl = Array.isArray(product.image) ? product.image[0] : product.image;
               return (
                 <div
-                  key={`${item._id}-${item.size}-${index}`}
-                  className="glass-card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  key={`${product._id}-${size}`}
+                  className="py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-5"
                 >
                   <div className="flex items-center gap-4 min-w-0">
-                    <img
-                      onClick={() => navigate(`/product/${productData._id}`)}
-                      className="w-16 h-20 sm:w-20 sm:h-24 object-cover object-top rounded-xl border border-white/10 cursor-pointer shrink-0 bg-zinc-950"
-                      src={imgUrl}
-                      alt={productData.name}
-                    />
-                    <div className="space-y-1.5 min-w-0">
-                      <p
-                        onClick={() => navigate(`/product/${productData._id}`)}
-                        className="text-sm sm:text-base font-semibold text-white truncate cursor-pointer hover:text-violet-300 transition"
+                    <Link
+                      to={`/product/${product._id}`}
+                      className="w-20 sm:w-24 aspect-[3/4] bg-[#F5F5F3] shrink-0 overflow-hidden"
+                    >
+                      <img
+                        src={imgUrl || PRODUCT_IMAGE_FALLBACK}
+                        alt={product.name}
+                        onError={handleProductImageError}
+                        className="w-full h-full object-cover object-top"
+                      />
+                    </Link>
+
+                    <div className="min-w-0 space-y-1.5">
+                      {product.category && (
+                        <p className="text-[10px] uppercase tracking-[0.16em] text-[#666666]">
+                          {product.category}
+                        </p>
+                      )}
+                      <Link
+                        to={`/product/${product._id}`}
+                        className="block text-sm sm:text-base font-medium text-[#262626] hover:text-[#14243D] truncate"
                       >
-                        {productData.name}
-                      </p>
-                      <div className="flex items-center gap-2.5 text-xs">
-                        <span className="font-bold text-white tabular-nums">
-                          {currency}{productData.price}
+                        {product.name}
+                      </Link>
+                      <div className="flex items-center gap-3 text-xs text-[#666666]">
+                        <span className="font-medium text-[#262626] tabular-nums">
+                          {formatPrice(product.price)}
                         </span>
-                        <span className="glass-pill px-2.5 py-0.5 rounded-lg text-[11px] font-medium text-zinc-300">
-                          Size {item.size}
-                        </span>
+                        <span>·</span>
+                        <span>Size {size}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Quantity Stepper + Remove */}
-                  <div className="flex items-center justify-between sm:justify-end gap-4">
-                    <div className="flex items-center gap-1 glass-pill rounded-xl p-1">
+                  <div className="flex items-center justify-between sm:justify-end gap-5">
+                    <div className="inline-flex items-center border border-[#E5E5E5]">
                       <button
-                        onClick={() =>
-                          updateQuantity(item._id, item.size, Math.max(0, item.quantity - 1))
-                        }
-                        className="w-7 h-7 rounded-lg hover:bg-white/10 text-zinc-300 hover:text-white flex items-center justify-center text-sm font-semibold cursor-pointer"
+                        type="button"
+                        onClick={() => updateQuantity(product._id, size, quantity - 1)}
+                        aria-label={`Decrease quantity of ${product.name}`}
+                        className="w-10 h-10 flex items-center justify-center text-sm text-[#262626] hover:bg-[#F5F5F3] cursor-pointer"
                       >
                         −
                       </button>
-                      <span className="w-8 text-center text-xs font-semibold text-white tabular-nums">
-                        {item.quantity}
+                      <span className="w-10 text-center text-xs font-medium tabular-nums">
+                        {quantity}
                       </span>
                       <button
-                        onClick={() =>
-                          updateQuantity(item._id, item.size, item.quantity + 1)
-                        }
-                        className="w-7 h-7 rounded-lg hover:bg-white/10 text-zinc-300 hover:text-white flex items-center justify-center text-sm font-semibold cursor-pointer"
+                        type="button"
+                        onClick={() => updateQuantity(product._id, size, quantity + 1)}
+                        aria-label={`Increase quantity of ${product.name}`}
+                        className="w-10 h-10 flex items-center justify-center text-sm text-[#262626] hover:bg-[#F5F5F3] cursor-pointer"
                       >
                         +
                       </button>
                     </div>
 
+                    <p className="text-sm font-medium text-[#262626] tabular-nums min-w-[68px] text-right hidden sm:block">
+                      {formatPrice(Number(product.price || 0) * quantity)}
+                    </p>
+
                     <button
-                      onClick={() => updateQuantity(item._id, item.size, 0)}
-                      aria-label="Remove item"
-                      className="w-9 h-9 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 text-rose-400 flex items-center justify-center cursor-pointer transition"
+                      type="button"
+                      onClick={() => updateQuantity(product._id, size, 0)}
+                      aria-label={`Remove ${product.name} size ${size}`}
+                      className="min-w-[44px] min-h-[44px] flex items-center justify-center text-xs text-[#666666] hover:text-[#991B1B] cursor-pointer"
                     >
-                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                      </svg>
+                      Remove
                     </button>
                   </div>
                 </div>
@@ -158,15 +163,21 @@ const Cart = () => {
             })}
           </div>
 
-          {/* Order Summary Sidebar */}
-          <div className="lg:col-span-4 glass-card rounded-3xl p-6 space-y-6 lg:sticky lg:top-24">
+          <div className="lg:col-span-4 border border-[#E5E5E5] bg-[#F5F5F3] p-6 sm:p-7 space-y-6 lg:sticky lg:top-24">
             <CartTotal />
             <button
+              type="button"
               onClick={handleProceedToCheckout}
-              className="w-full btn-primary py-3.5 rounded-xl text-sm font-semibold cursor-pointer"
+              className="w-full min-h-[48px] bg-[#14243D] hover:bg-[#0F1C30] text-white text-xs font-medium tracking-[0.14em] uppercase transition-colors cursor-pointer"
             >
               Proceed to Checkout
             </button>
+            <Link
+              to="/collection"
+              className="block text-center text-xs text-[#666666] hover:text-[#14243D] underline underline-offset-4"
+            >
+              Continue Shopping
+            </Link>
           </div>
         </div>
       )}

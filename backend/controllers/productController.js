@@ -1,116 +1,198 @@
-import { v2 as cloudinary } from "cloudinary"
-import productModel from "../models/productModel.js"
+import fs from 'node:fs/promises';
+import { v2 as cloudinary } from 'cloudinary';
+import productModel from '../models/productModel.js';
+import { cleanString, isValidObjectId } from '../utils/security.js';
 
-// function for add product
+const uploadImageFile = async (file) => {
+  if (file.buffer) {
+    return new Promise((resolve, reject) => {
+      const stream = cloudinary.uploader.upload_stream(
+        { resource_type: 'image' },
+        (error, result) => {
+          if (error || !result?.secure_url) {
+            reject(error || new Error('Cloudinary upload failed'));
+            return;
+          }
+          resolve(result.secure_url);
+        }
+      );
+      stream.end(file.buffer);
+    });
+  }
+  try {
+    const result = await cloudinary.uploader.upload(file.path, { resource_type: 'image' });
+    return result.secure_url;
+  } finally {
+    if (file.path) {
+      await fs.unlink(file.path).catch(() => {});
+    }
+  }
+};
+
+const parseSizes = (rawSizes) => {
+  let parsed = rawSizes;
+  if (typeof rawSizes === 'string') {
+    try {
+      parsed = JSON.parse(rawSizes);
+    } catch {
+      return null;
+    }
+  }
+  if (!Array.isArray(parsed)) return null;
+  const cleaned = parsed.map((s) => cleanString(String(s))).filter(Boolean);
+  return cleaned.length > 0 ? cleaned : null;
+};
+
 const addProduct = async (req, res) => {
-    try {
-        const { name, description, price, category, subCategory, sizes, bestseller } = req.body
+  try {
+    const name = cleanString(req.body?.name);
+    const description = cleanString(req.body?.description);
+    const category = cleanString(req.body?.category);
+    const subCategory = cleanString(req.body?.subCategory);
+    const numericPrice = Number(req.body?.price);
+    const parsedSizes = parseSizes(req.body?.sizes);
+    const bestseller = req.body?.bestseller === 'true' || req.body?.bestseller === true;
 
-        const image1 = req.files.image1 && req.files.image1[0]
-        const image2 = req.files.image2 && req.files.image2[0]
-        const image3 = req.files.image3 && req.files.image3[0]
-        const image4 = req.files.image4 && req.files.image4[0]
-
-        const images = [image1, image2, image3, image4].filter((item) => item !== undefined)
-
-        let imagesUrl = await Promise.all(
-            images.map(async (item) => {
-                let result = await cloudinary.uploader.upload(item.path, { resource_type: 'image' });
-                return result.secure_url
-            })
-        )
-
-        const productData = {
-            name,
-            description,
-            category,
-            price: Number(price),
-            subCategory,
-            bestseller: bestseller === "true" ? true : false,
-            soldOut: false,
-            sizes: JSON.parse(sizes),
-            image: imagesUrl,
-            date: Date.now()
-        }
-
-        const product = new productModel(productData);
-        await product.save()
-
-        res.json({ success: true, message: "Product Added" })
-
-    } catch (error) {
-        console.log(error)
-        res.json({ success: false, message: error.message })
+    if (!name || !description || !category || !subCategory) {
+      return res.status(400).json({ success: false, message: 'All product text fields are required' });
     }
-}
-
-// function for list product
-const listProducts = async (req, res) => {
-    try {
-        const products = await productModel.find({});
-        res.json({ success: true, products })
-    } catch (error) {
-        console.log(error)
-        res.json({ success: false, message: error.message })
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      return res.status(400).json({ success: false, message: 'Enter a valid positive price' });
     }
-}
+    if (!parsedSizes) {
+      return res.status(400).json({ success: false, message: 'At least one valid size is required' });
+    }
 
-// function for removing product
+    const files = req.files || {};
+    const images = ['image1', 'image2', 'image3', 'image4']
+      .map((field) => files[field]?.[0])
+      .filter(Boolean);
+
+    if (images.length === 0) {
+      return res.status(400).json({ success: false, message: 'At least one product image is required' });
+    }
+
+    const imagesUrl = await Promise.all(images.map(uploadImageFile));
+
+    const product = new productModel({
+      name,
+      description,
+      category,
+      price: numericPrice,
+      subCategory,
+      bestseller,
+      soldOut: false,
+      sizes: parsedSizes,
+      image: imagesUrl,
+      date: Date.now(),
+    });
+
+    await product.save();
+    return res.status(201).json({ success: true, message: 'Product Added' });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to publish product right now' });
+  }
+};
+
+const listProducts = async (_req, res) => {
+  try {
+    const products = await productModel.find({});
+    return res.json({ success: true, products });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to load products right now' });
+  }
+};
+
 const removeProduct = async (req, res) => {
-    try {
-        await productModel.findByIdAndDelete(req.body.id)
-        res.json({ success: true, message: "Product Removed" })
-    } catch (error) {
-        console.log(error)
-        res.json({ success: false, message: error.message })
+  try {
+    const id = cleanString(req.body?.id);
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: 'Valid product ID is required' });
     }
-}
+    const deleted = await productModel.findByIdAndDelete(id);
+    if (!deleted) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    return res.json({ success: true, message: 'Product Removed' });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to remove product right now' });
+  }
+};
 
-// function for single product info
 const singleProduct = async (req, res) => {
-    try {
-        const { productId } = req.body
-        const product = await productModel.findById(productId)
-        res.json({ success: true, product })
-    } catch (error) {
-        console.log(error)
-        res.json({ success: false, message: error.message })
+  try {
+    const productId = cleanString(req.body?.productId);
+    if (!isValidObjectId(productId)) {
+      return res.status(400).json({ success: false, message: 'Valid product ID is required' });
     }
-}
+    const product = await productModel.findById(productId);
+    if (!product) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+    return res.json({ success: true, product });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to load product right now' });
+  }
+};
 
-// Full Product Edit (Price, Sizes, Sold Out, Name, Bestseller)
 const updateProductPrice = async (req, res) => {
-    try {
-        const { id, name, price, sizes, soldOut, bestseller, category, subCategory } = req.body;
-
-        if (!id) {
-            return res.json({ success: false, message: "Product ID is required" });
-        }
-
-        const updateFields = {};
-        if (name !== undefined && name.trim() !== '') updateFields.name = name.trim();
-        if (price !== undefined && !isNaN(Number(price))) updateFields.price = Number(price);
-        if (Array.isArray(sizes)) updateFields.sizes = sizes;
-        if (typeof soldOut === 'boolean') updateFields.soldOut = soldOut;
-        if (typeof bestseller === 'boolean') updateFields.bestseller = bestseller;
-        if (category !== undefined) updateFields.category = category;
-        if (subCategory !== undefined) updateFields.subCategory = subCategory;
-
-        const updatedProduct = await productModel.findByIdAndUpdate(
-            id,
-            { $set: updateFields },
-            { new: true }
-        );
-
-        if (!updatedProduct) {
-            return res.json({ success: false, message: "Product not found" });
-        }
-
-        res.json({ success: true, message: "Product updated successfully", product: updatedProduct });
-    } catch (error) {
-        console.log(error);
-        res.json({ success: false, message: error.message });
+  try {
+    const id = cleanString(req.body?.id);
+    if (!isValidObjectId(id)) {
+      return res.status(400).json({ success: false, message: 'Valid product ID is required' });
     }
-}
 
-export { listProducts, addProduct, removeProduct, singleProduct, updateProductPrice }
+    const updateFields = {};
+    if (req.body?.name !== undefined) {
+      const cleanName = cleanString(req.body.name);
+      if (!cleanName) {
+        return res.status(400).json({ success: false, message: 'Product name cannot be empty' });
+      }
+      updateFields.name = cleanName;
+    }
+    if (req.body?.price !== undefined) {
+      const numPrice = Number(req.body.price);
+      if (!Number.isFinite(numPrice) || numPrice <= 0) {
+        return res.status(400).json({ success: false, message: 'Enter a valid positive price' });
+      }
+      updateFields.price = numPrice;
+    }
+    if (req.body?.sizes !== undefined) {
+      const parsedSizes = parseSizes(req.body.sizes);
+      if (!parsedSizes) {
+        return res.status(400).json({ success: false, message: 'At least one size is required' });
+      }
+      updateFields.sizes = parsedSizes;
+    }
+    if (typeof req.body?.soldOut === 'boolean') updateFields.soldOut = req.body.soldOut;
+    if (typeof req.body?.bestseller === 'boolean') updateFields.bestseller = req.body.bestseller;
+    if (req.body?.category !== undefined) {
+      const cat = cleanString(req.body.category);
+      if (cat) updateFields.category = cat;
+    }
+    if (req.body?.subCategory !== undefined) {
+      const subCat = cleanString(req.body.subCategory);
+      if (subCat) updateFields.subCategory = subCat;
+    }
+
+    const updatedProduct = await productModel.findByIdAndUpdate(
+      id,
+      { $set: updateFields },
+      { new: true }
+    );
+
+    if (!updatedProduct) {
+      return res.status(404).json({ success: false, message: 'Product not found' });
+    }
+
+    return res.json({
+      success: true,
+      message: 'Product updated successfully',
+      product: updatedProduct,
+    });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to update product right now' });
+  }
+};
+
+export { listProducts, addProduct, removeProduct, singleProduct, updateProductPrice };

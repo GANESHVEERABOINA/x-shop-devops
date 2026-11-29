@@ -1,8 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import axios from 'axios'
-import { backendUrl, currency } from '../App'
-import { toast } from 'react-toastify'
-import { assets } from '../assets/assets'
+import { useEffect, useMemo, useState } from 'react';
+import axios from 'axios';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'react-toastify';
+import { backendUrl, formatCurrency, getSafeAdminErrorMessage } from '../utils/config';
+import { assets } from '../assets/assets';
+import ConfirmDialog from '../components/ConfirmDialog';
 
 const STATUS_OPTIONS = [
   'Order Placed',
@@ -13,87 +15,91 @@ const STATUS_OPTIONS = [
   'Cancelled',
 ];
 
-const Orders = ({ token, onDataChanged }) => {
-  const [orders, setOrders] = useState([])
-  const [activeTab, setActiveTab] = useState('all')
-  const [filterStatus, setFilterStatus] = useState('All')
-  const [searchTerm, setSearchTerm] = useState('')
-  const [paymentFilter, setPaymentFilter] = useState('All')
+const PAGE_SIZE = 15;
 
-  const fetchAllOrders = async () => {
-    if (!token) return;
-    try {
-      const response = await axios.post(backendUrl + '/api/order/list', {}, { headers: { token } })
-      if (response.data.success) {
-        const validOrders = response.data.orders.filter(
-          (o) => Array.isArray(o.items) && o.items.length > 0
-        );
-        setOrders(validOrders.reverse());
-      } else {
-        toast.error(response.data.message);
-      }
-    } catch (error) {
-      toast.error(error.message);
-    }
-  }
+const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefreshData }) => {
+  const [searchParams] = useSearchParams();
+  const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'all');
+  const [filterStatus, setFilterStatus] = useState(searchParams.get('status') || 'All');
+  const [searchTerm, setSearchTerm] = useState(searchParams.get('q') || '');
+  const [paymentFilter, setPaymentFilter] = useState('All');
+  const [dateWindow, setDateWindow] = useState('all');
+  const [page, setPage] = useState(1);
 
-  const statusHandler = async (event, orderId) => {
-    try {
-      const response = await axios.post(
-        backendUrl + '/api/order/status',
-        { orderId, status: event.target.value },
-        { headers: { token } }
-      );
-      if (response.data.success) {
-        await fetchAllOrders();
-        onDataChanged?.();
-        toast.success('Order status updated!');
-      }
-    } catch (error) {
-      toast.error(error.message);
-    }
-  }
+  const [detailOrder, setDetailOrder] = useState(null);
+  const [cancelConfirm, setCancelConfirm] = useState(null);
 
   useEffect(() => {
-    fetchAllOrders();
-  }, [token]);
+    const q = searchParams.get('q');
+    const st = searchParams.get('status');
+    const tab = searchParams.get('tab');
+    if (q !== null) setSearchTerm(q);
+    if (st !== null) setFilterStatus(st);
+    if (tab !== null) setActiveTab(tab);
+  }, [searchParams]);
 
-  const counts = useMemo(() => {
-    const map = { All: orders.length };
-    STATUS_OPTIONS.forEach((st) => {
-      map[st] = orders.filter((o) => o.status === st).length;
-    });
-    return map;
-  }, [orders]);
+  const applyStatusUpdate = async (orderId, nextStatus) => {
+    try {
+      const response = await axios.post(
+        `${backendUrl}/api/order/status`,
+        { orderId, status: nextStatus },
+        { headers: { token }, timeout: 10000 }
+      );
+      if (response.data.success) {
+        toast.success(`Order updated to ${nextStatus}`);
+        onRefreshData?.();
+      } else {
+        toast.error(response.data.message || 'Unable to update order status');
+      }
+    } catch (error) {
+      if (import.meta.env.DEV) {
+        console.warn('[X·SHOP Orders] Status update error:', error?.response?.status || error?.message);
+      }
+      toast.error(getSafeAdminErrorMessage(error, 'Unable to update order status right now.'));
+    }
+  };
+
+  const handleStatusChange = (order, nextStatus) => {
+    if (nextStatus === 'Cancelled' && order.status !== 'Cancelled') {
+      setCancelConfirm({ orderId: order._id, nextStatus });
+      return;
+    }
+    applyStatusUpdate(order._id, nextStatus);
+  };
 
   const filteredOrders = useMemo(() => {
+    const now = Date.now();
     return orders.filter((o) => {
-      if (activeTab === 'packing' && !['Order Placed', 'Packing'].includes(o.status)) return false;
+      if (activeTab === 'active' && ['Delivered', 'Cancelled'].includes(o.status)) return false;
       if (activeTab === 'cancelled' && o.status !== 'Cancelled') return false;
       if (filterStatus !== 'All' && o.status !== filterStatus) return false;
-      if (paymentFilter !== 'All' && o.paymentMethod !== paymentFilter) return false;
+
+      if (paymentFilter !== 'All') {
+        const method = (o.paymentMethod || '').toLowerCase();
+        if (method !== paymentFilter.toLowerCase()) return false;
+      }
+
+      if (dateWindow === '7d' && now - Number(o.date) > 7 * 86400000) return false;
+      if (dateWindow === '30d' && now - Number(o.date) > 30 * 86400000) return false;
+      if (dateWindow === '90d' && now - Number(o.date) > 90 * 86400000) return false;
 
       if (searchTerm.trim()) {
         const q = searchTerm.toLowerCase();
         const fullName = `${o.address?.firstName || ''} ${o.address?.lastName || ''}`.toLowerCase();
         const itemNames = (o.items || []).map((i) => i.name || '').join(' ').toLowerCase();
-        const idMatch = (o._id || '').toLowerCase().includes(q);
-        if (!fullName.includes(q) && !itemNames.includes(q) && !idMatch) return false;
+        const idStr = `xs-${(o._id || '').slice(-6)} ${(o._id || '')}`.toLowerCase();
+        if (!fullName.includes(q) && !itemNames.includes(q) && !idStr.includes(q)) return false;
       }
       return true;
     });
-  }, [orders, activeTab, filterStatus, paymentFilter, searchTerm]);
+  }, [orders, activeTab, filterStatus, paymentFilter, dateWindow, searchTerm]);
 
-  const keptRevenue = useMemo(
-    () =>
-      filteredOrders
-        .filter((o) => o.status !== 'Cancelled')
-        .reduce((acc, o) => acc + Number(o.amount || 0), 0),
-    [filteredOrders]
-  );
+  const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedOrders = filteredOrders.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   const exportCsv = () => {
-    const header = ['Order ID', 'Customer', 'Phone', 'City', 'Items', 'Payment', 'Amount', 'Status', 'Date'];
+    const header = ['Order ID', 'Customer', 'Phone', 'City', 'Items', 'Payment Method', 'Payment Status', 'Amount', 'Status', 'Date'];
     const rows = filteredOrders.map((o) => [
       `XS-${o._id.slice(-6).toUpperCase()}`,
       `${o.address?.firstName || ''} ${o.address?.lastName || ''}`.trim(),
@@ -101,6 +107,7 @@ const Orders = ({ token, onDataChanged }) => {
       o.address?.city || '',
       o.items.map((i) => `${i.name} x${i.quantity} (${i.size})`).join(' | '),
       o.paymentMethod || 'COD',
+      o.payment ? 'Paid' : 'Pending',
       o.amount || 0,
       o.status || '',
       new Date(o.date).toLocaleDateString('en-IN'),
@@ -112,217 +119,438 @@ const Orders = ({ token, onDataChanged }) => {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `xshop-orders-${Date.now()}.csv`;
+    a.download = `xshop-orders-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    toast.success('Orders exported as CSV');
+    toast.success('Orders CSV exported');
   };
 
   return (
-    <div className='w-full space-y-5'>
-      {/* Header */}
-      <div className='flex flex-col sm:flex-row sm:items-end justify-between gap-4'>
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className='text-2xl sm:text-3xl font-bold tracking-tight text-white'>Orders</h2>
-          <p className='text-xs sm:text-sm text-zinc-400 mt-1'>
-            Track, filter, and update live customer fulfillment
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Orders</h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            {filteredOrders.length} matching order{filteredOrders.length === 1 ? '' : 's'}
           </p>
         </div>
 
         <button
-          type='button'
+          type="button"
           onClick={exportCsv}
-          className='glass-pill px-4 py-2 rounded-full text-xs font-semibold text-zinc-200 hover:text-white flex items-center gap-2 cursor-pointer self-start sm:self-auto'
+          className="min-h-[38px] px-4 admin-btn-secondary text-xs font-medium cursor-pointer self-start sm:self-auto"
         >
-          <svg className='w-3.5 h-3.5' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth='2'>
-            <path strokeLinecap='round' strokeLinejoin='round' d='M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4' />
-          </svg>
-          <span>Export CSV</span>
+          Export CSV
         </button>
       </div>
 
-      {/* Underline Sub-Tabs */}
-      <div className='flex items-center gap-6 border-b border-white/[0.08] text-xs font-semibold'>
+      {/* Tabs */}
+      <div className="flex items-center gap-5 border-b border-[var(--border)] text-xs font-medium">
         {[
-          { key: 'all', label: 'All orders', count: orders.length },
-          { key: 'packing', label: 'Packing board', count: (counts['Order Placed'] || 0) + (counts['Packing'] || 0) },
-          { key: 'cancelled', label: 'Cancelled', count: counts['Cancelled'] || 0 },
-        ].map((tab) => (
+          { key: 'all', label: 'All Orders', count: orders.length },
+          {
+            key: 'active',
+            label: 'Unfulfilled',
+            count: orders.filter((o) => !['Delivered', 'Cancelled'].includes(o.status)).length,
+          },
+          {
+            key: 'cancelled',
+            label: 'Cancelled',
+            count: orders.filter((o) => o.status === 'Cancelled').length,
+          },
+        ].map((t) => (
           <button
-            type='button'
-            key={tab.key}
+            key={t.key}
+            type="button"
             onClick={() => {
-              setActiveTab(tab.key);
+              setActiveTab(t.key);
               setFilterStatus('All');
+              setPage(1);
             }}
-            className={`pb-3 flex items-center gap-2 border-b-2 transition cursor-pointer ${
-              activeTab === tab.key
-                ? 'border-violet-500 text-white'
-                : 'border-transparent text-zinc-400 hover:text-white'
+            className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
+              activeTab === t.key
+                ? 'border-[#14243D] text-[var(--text-primary)] font-semibold'
+                : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <span>{tab.label}</span>
-            <span className='px-1.5 py-0.5 rounded-full bg-white/[0.07] text-[10px] tabular-nums'>
-              {tab.count}
+            <span>{t.label}</span>
+            <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] border border-[var(--border)] tabular-nums">
+              {t.count}
             </span>
           </button>
         ))}
       </div>
 
-      {/* Search + Payment Channel Filter */}
-      <div className='flex flex-col sm:flex-row items-stretch sm:items-center gap-3'>
-        <div className='flex-1 flex items-center gap-2.5 glass-input rounded-full px-4 py-2.5'>
-          <svg className='w-4 h-4 text-zinc-500 shrink-0' fill='none' viewBox='0 0 24 24' stroke='currentColor' strokeWidth='2'>
-            <path strokeLinecap='round' strokeLinejoin='round' d='M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z' />
-          </svg>
+      {/* Filter Bar */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
+        <div className="lg:col-span-5">
+          <label htmlFor="admin-orders-search" className="sr-only">Search orders</label>
           <input
-            type='text'
+            id="admin-orders-search"
+            type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder='Search order ID, customer, or product...'
-            className='w-full bg-transparent outline-none text-xs placeholder:text-zinc-500'
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search order ID, customer name, or product..."
+            className="w-full min-h-[40px] px-3.5 admin-input text-xs"
           />
         </div>
 
-        <select
-          value={paymentFilter}
-          onChange={(e) => setPaymentFilter(e.target.value)}
-          className='glass-input rounded-full px-4 py-2.5 text-xs font-medium cursor-pointer'
-        >
-          <option value='All'>All methods</option>
-          <option value='COD'>COD</option>
-          <option value='STRIPE'>Stripe</option>
-          <option value='UPI'>UPI</option>
-          <option value='Razorpay'>Razorpay</option>
-        </select>
-      </div>
-
-      {/* Status Pills with Counts */}
-      <div className='flex flex-wrap items-center gap-2'>
-        {['All', ...STATUS_OPTIONS].map((st) => {
-          const active = filterStatus === st;
-          return (
-            <button
-              type='button'
-              key={st}
-              onClick={() => setFilterStatus(st)}
-              className={`px-3.5 py-1.5 rounded-full text-xs font-semibold flex items-center gap-2 transition cursor-pointer ${
-                active ? 'btn-violet' : 'glass-pill text-zinc-400 hover:text-white'
-              }`}
-            >
-              <span>{st}</span>
-              <span className='text-[10px] opacity-80 tabular-nums'>{counts[st] || 0}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Cirrel Frosted Orders Table */}
-      <div className='cirrel-panel rounded-[28px] overflow-hidden'>
-        <div className='px-6 py-4 border-b border-white/[0.08] flex items-center justify-between text-xs'>
-          <p className='text-zinc-400'>
-            <span className='font-bold text-white tabular-nums'>{filteredOrders.length}</span> orders •{' '}
-            <span className='font-bold text-white tabular-nums'>{currency}{keptRevenue.toLocaleString('en-IN')}</span> kept
-          </p>
+        <div className="lg:col-span-3">
+          <label htmlFor="admin-orders-status" className="sr-only">Filter by fulfillment status</label>
+          <select
+            id="admin-orders-status"
+            value={filterStatus}
+            onChange={(e) => {
+              setFilterStatus(e.target.value);
+              setPage(1);
+            }}
+            className="w-full min-h-[40px] px-3 admin-input text-xs cursor-pointer"
+          >
+            <option value="All">All Statuses</option>
+            {STATUS_OPTIONS.map((st) => (
+              <option key={st} value={st}>{st}</option>
+            ))}
+          </select>
         </div>
 
-        {filteredOrders.length === 0 ? (
-          <div className='py-14 text-center text-xs text-zinc-500'>No matching orders found.</div>
+        <div className="lg:col-span-2">
+          <label htmlFor="admin-orders-payment" className="sr-only">Filter by payment method</label>
+          <select
+            id="admin-orders-payment"
+            value={paymentFilter}
+            onChange={(e) => {
+              setPaymentFilter(e.target.value);
+              setPage(1);
+            }}
+            className="w-full min-h-[40px] px-3 admin-input text-xs cursor-pointer"
+          >
+            <option value="All">All Methods</option>
+            <option value="COD">COD</option>
+            <option value="Stripe">Stripe</option>
+            <option value="Razorpay">Razorpay</option>
+            <option value="UPI">UPI</option>
+          </select>
+        </div>
+
+        <div className="lg:col-span-2">
+          <label htmlFor="admin-orders-date" className="sr-only">Filter by date window</label>
+          <select
+            id="admin-orders-date"
+            value={dateWindow}
+            onChange={(e) => {
+              setDateWindow(e.target.value);
+              setPage(1);
+            }}
+            className="w-full min-h-[40px] px-3 admin-input text-xs cursor-pointer"
+          >
+            <option value="all">All Dates</option>
+            <option value="7d">Last 7 Days</option>
+            <option value="30d">Last 30 Days</option>
+            <option value="90d">Last 90 Days</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Orders Table & Mobile Cards */}
+      <div className="admin-card overflow-hidden">
+        {dataLoading ? (
+          <p className="py-12 text-center text-xs text-[var(--text-secondary)]">Loading orders...</p>
+        ) : ordersError ? (
+          <div className="py-12 px-6 text-center space-y-3">
+            <p className="text-xs text-[var(--text-secondary)]">
+              Unable to load orders right now. Please try again.
+            </p>
+            <button
+              type="button"
+              onClick={() => onRefreshData?.()}
+              className="px-4 py-2 admin-btn-secondary text-xs font-medium cursor-pointer"
+            >
+              Try Again
+            </button>
+          </div>
+        ) : paginatedOrders.length === 0 ? (
+          <p className="py-12 text-center text-xs text-[var(--text-secondary)]">
+            No matching orders found.
+          </p>
         ) : (
-          <div className='divide-y divide-white/[0.07]'>
-            {filteredOrders.map((order) => {
-              const itemsSubtotal = order.items.reduce(
-                (sum, it) => sum + Number(it.price || 0) * Number(it.quantity || 1),
-                0
-              );
-              const shippingFee = Math.max(0, Number(order.amount || 0) - itemsSubtotal);
-              const initials =
-                `${order.address?.firstName?.[0] || 'C'}${order.address?.lastName?.[0] || ''}`.toUpperCase();
-
-              return (
-                <div
-                  key={order._id}
-                  className='p-4 sm:px-6 grid grid-cols-1 lg:grid-cols-12 gap-4 items-center hover:bg-white/[0.025] transition'
-                >
-                  {/* Order ID & Avatar */}
-                  <div className='lg:col-span-3 flex items-center gap-3 min-w-0'>
-                    <div className='w-9 h-9 rounded-full bg-white text-black font-bold text-xs flex items-center justify-center shrink-0'>
-                      {initials}
-                    </div>
-                    <div className='min-w-0'>
-                      <p className='text-xs font-bold text-white truncate'>
-                        {order.address?.firstName} {order.address?.lastName}
-                      </p>
-                      <p className='text-[11px] text-zinc-500 font-mono'>
-                        XS-{order._id.slice(-6).toUpperCase()} • {order.address?.city}
-                      </p>
-                      <p className='text-[10px] text-zinc-500 truncate'>
-                        {order.address?.street}, {order.address?.zipcode} • {order.address?.phone}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Items */}
-                  <div className='lg:col-span-4 flex items-center gap-3 min-w-0'>
-                    <img
-                      src={order.items[0]?.image?.[0] || assets.parcel_icon}
-                      alt=''
-                      className='w-10 h-12 rounded-xl object-cover border border-white/10 shrink-0'
-                    />
-                    <div className='min-w-0 text-xs'>
-                      <p className='font-medium text-zinc-200 line-clamp-2'>
-                        {order.items.map((item, idx) => (
-                          <span key={idx}>
-                            {item.name} × {item.quantity} ({item.size})
-                            {idx !== order.items.length - 1 ? ', ' : ''}
-                          </span>
-                        ))}
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Method & Date */}
-                  <div className='lg:col-span-2 text-xs text-zinc-400 space-y-0.5'>
-                    <p className='font-medium text-zinc-200'>{order.paymentMethod}</p>
-                    <p className={order.payment ? 'text-emerald-400 font-semibold text-[11px]' : 'text-amber-400 font-semibold text-[11px]'}>
-                      {order.payment ? 'Paid' : 'Pending'}
-                    </p>
-                    <p className='text-[11px] text-zinc-500 tabular-nums'>
-                      {new Date(order.date).toLocaleDateString('en-IN')}
-                    </p>
-                  </div>
-
-                  {/* Amount & Status Selector */}
-                  <div className='lg:col-span-3 flex items-center lg:justify-end justify-between gap-3'>
-                    <div className='lg:text-right'>
-                      <p className='text-sm font-bold text-white tabular-nums'>
-                        {currency}{order.amount}
-                      </p>
-                      {shippingFee > 0 && (
-                        <p className='text-[10px] text-zinc-500 tabular-nums'>
-                          Incl. {currency}{shippingFee} ship
+          <>
+            {/* Desktop Table */}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-[var(--surface-subtle)] border-b border-[var(--border)] text-[11px] uppercase tracking-wider text-[var(--text-secondary)]">
+                    <th className="py-3 px-4 font-semibold">Order</th>
+                    <th className="py-3 px-4 font-semibold">Customer</th>
+                    <th className="py-3 px-4 font-semibold">Items</th>
+                    <th className="py-3 px-4 font-semibold">Payment</th>
+                    <th className="py-3 px-4 font-semibold">Amount</th>
+                    <th className="py-3 px-4 font-semibold">Fulfillment Status</th>
+                    <th className="py-3 px-4 font-semibold text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {paginatedOrders.map((order) => (
+                    <tr key={order._id} className="hover:bg-[var(--surface-subtle)]">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <p className="font-mono font-semibold text-[var(--text-primary)]">
+                          XS-{order._id.slice(-6).toUpperCase()}
                         </p>
-                      )}
-                    </div>
+                        <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                          {new Date(order.date).toLocaleDateString('en-IN')}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <p className="font-medium text-[var(--text-primary)]">
+                          {order.address?.firstName} {order.address?.lastName}
+                        </p>
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          {order.address?.city} · {order.address?.phone}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <div className="flex items-center gap-2.5 max-w-[240px]">
+                          <img
+                            src={order.items[0]?.image?.[0] || assets.parcel_icon}
+                            alt=""
+                            className="w-8 h-10 rounded object-cover border border-[var(--border)] shrink-0"
+                          />
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-[var(--text-primary)]">
+                              {order.items[0]?.name}
+                            </p>
+                            <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                              {order.items.length} line{order.items.length > 1 ? 's' : ''}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <p className="font-medium text-[var(--text-primary)]">{order.paymentMethod}</p>
+                        <p className={order.payment ? 'text-[11px] text-[var(--text-success)]' : 'text-[11px] text-[var(--text-warning)]'}>
+                          {order.payment ? 'Paid' : 'Pending'}
+                        </p>
+                      </td>
+                      <td className="py-3.5 px-4 font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
+                        {formatCurrency(order.amount)}
+                      </td>
+                      <td className="py-3.5 px-4">
+                        <select
+                          aria-label={`Status for order XS-${order._id.slice(-6).toUpperCase()}`}
+                          value={order.status}
+                          onChange={(e) => handleStatusChange(order, e.target.value)}
+                          className="min-h-[34px] px-2.5 admin-input text-xs cursor-pointer"
+                        >
+                          {STATUS_OPTIONS.map((st) => (
+                            <option key={st} value={st}>{st}</option>
+                          ))}
+                        </select>
+                      </td>
+                      <td className="py-3.5 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => setDetailOrder(order)}
+                          className="px-3 py-1.5 admin-btn-secondary text-[11px] font-medium cursor-pointer"
+                        >
+                          Inspect
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
 
+            {/* Mobile Card List */}
+            <div className="md:hidden divide-y divide-[var(--border)]">
+              {paginatedOrders.map((order) => (
+                <div key={order._id} className="p-4 space-y-3 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono font-semibold text-[var(--text-primary)]">
+                      XS-{order._id.slice(-6).toUpperCase()}
+                    </span>
+                    <span className="font-semibold text-[var(--text-primary)] tabular-nums">
+                      {formatCurrency(order.amount)}
+                    </span>
+                  </div>
+                  <p className="text-[var(--text-primary)] font-medium">
+                    {order.address?.firstName} {order.address?.lastName} · {order.address?.city}
+                  </p>
+                  <p className="text-[var(--text-secondary)]">
+                    {order.items.length} item{order.items.length > 1 ? 's' : ''} · {order.paymentMethod} (
+                    {order.payment ? 'Paid' : 'Pending'})
+                  </p>
+                  <div className="flex items-center gap-2 pt-1">
                     <select
-                      onChange={(e) => statusHandler(e, order._id)}
+                      aria-label={`Status for order XS-${order._id.slice(-6).toUpperCase()}`}
                       value={order.status}
-                      className='glass-input text-xs font-medium rounded-full px-3.5 py-2 cursor-pointer'
+                      onChange={(e) => handleStatusChange(order, e.target.value)}
+                      className="flex-1 min-h-[40px] px-3 admin-input text-xs cursor-pointer"
                     >
                       {STATUS_OPTIONS.map((st) => (
                         <option key={st} value={st}>{st}</option>
                       ))}
                     </select>
+                    <button
+                      type="button"
+                      onClick={() => setDetailOrder(order)}
+                      className="min-h-[40px] px-3.5 admin-btn-secondary text-xs font-medium cursor-pointer"
+                    >
+                      Details
+                    </button>
                   </div>
                 </div>
-              );
-            })}
-          </div>
+              ))}
+            </div>
+          </>
         )}
       </div>
-    </div>
-  )
-}
 
-export default Orders
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between text-xs">
+          <button
+            type="button"
+            disabled={safePage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="min-h-[38px] px-4 admin-btn-secondary disabled:opacity-40 cursor-pointer"
+          >
+            Previous
+          </button>
+          <span className="text-[var(--text-secondary)] tabular-nums">
+            Page {safePage} of {totalPages}
+          </span>
+          <button
+            type="button"
+            disabled={safePage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="min-h-[38px] px-4 admin-btn-secondary disabled:opacity-40 cursor-pointer"
+          >
+            Next
+          </button>
+        </div>
+      )}
+
+      {/* Order Detail Modal */}
+      {detailOrder && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45"
+          onClick={() => setDetailOrder(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Order details"
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-2xl admin-card p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-xl"
+          >
+            <div className="flex items-start justify-between border-b border-[var(--border)] pb-4">
+              <div>
+                <p className="font-mono text-sm font-semibold text-[var(--text-primary)]">
+                  Order XS-{detailOrder._id.slice(-6).toUpperCase()}
+                </p>
+                <p className="text-xs text-[var(--text-secondary)] mt-0.5">
+                  Placed {new Date(detailOrder.date).toLocaleString('en-IN')}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDetailOrder(null)}
+                aria-label="Close order details"
+                className="min-w-[38px] min-h-[38px] admin-btn-secondary flex items-center justify-center cursor-pointer"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div className="p-3.5 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border)] space-y-1">
+                <p className="font-semibold text-[var(--text-primary)]">Shipping Address</p>
+                <p>
+                  {detailOrder.address?.firstName} {detailOrder.address?.lastName}
+                </p>
+                <p className="text-[var(--text-secondary)]">{detailOrder.address?.street}</p>
+                <p className="text-[var(--text-secondary)]">
+                  {detailOrder.address?.city}, {detailOrder.address?.state} —{' '}
+                  {detailOrder.address?.zipcode}
+                </p>
+                <p className="text-[var(--text-secondary)]">{detailOrder.address?.phone}</p>
+              </div>
+
+              <div className="p-3.5 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border)] space-y-1">
+                <p className="font-semibold text-[var(--text-primary)]">Payment & Total</p>
+                <p>Method: {detailOrder.paymentMethod}</p>
+                <p>Status: {detailOrder.payment ? 'Paid' : 'Pending Payment'}</p>
+                <p className="font-semibold text-sm pt-1 tabular-nums">
+                  Total: {formatCurrency(detailOrder.amount)}
+                </p>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <p className="text-xs font-semibold text-[var(--text-primary)]">Items</p>
+              <div className="divide-y divide-[var(--border)] border border-[var(--border)] rounded-[6px]">
+                {detailOrder.items.map((it, idx) => (
+                  <div key={idx} className="p-3 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <img
+                        src={Array.isArray(it.image) ? it.image[0] : it.image || assets.parcel_icon}
+                        alt=""
+                        className="w-10 h-12 rounded object-cover border border-[var(--border)] shrink-0"
+                      />
+                      <div className="min-w-0">
+                        <p className="font-medium text-[var(--text-primary)] truncate">{it.name}</p>
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          Size {it.size} · Qty {it.quantity}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="font-medium tabular-nums shrink-0">
+                      {formatCurrency(Number(it.price || 0) * Number(it.quantity || 1))}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {Array.isArray(detailOrder.statusHistory) && detailOrder.statusHistory.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[var(--text-primary)]">Status History</p>
+                <ul className="space-y-2 text-xs border-l-2 border-[var(--border)] pl-3">
+                  {detailOrder.statusHistory.map((h, i) => (
+                    <li key={i}>
+                      <p className="font-medium text-[var(--text-primary)]">{h.status}</p>
+                      {h.note && <p className="text-[var(--text-secondary)]">{h.note}</p>}
+                      {h.date && (
+                        <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">
+                          {new Date(h.date).toLocaleString('en-IN')}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ConfirmDialog
+        isOpen={Boolean(cancelConfirm)}
+        title="Mark Order as Cancelled?"
+        message="Changing this order status to Cancelled will exclude it from active sales totals and notify the customer record."
+        confirmLabel="Mark Cancelled"
+        destructive
+        onConfirm={() => {
+          applyStatusUpdate(cancelConfirm.orderId, cancelConfirm.nextStatus);
+          setCancelConfirm(null);
+        }}
+        onCancel={() => setCancelConfirm(null)}
+      />
+    </div>
+  );
+};
+
+export default Orders;

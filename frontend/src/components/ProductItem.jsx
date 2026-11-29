@@ -1,73 +1,115 @@
-import React, { useContext } from 'react';
-import { ShopContext } from '../context/ShopContext';
+import { useContext } from 'react';
 import { Link } from 'react-router-dom';
+import { ShopContext } from '../context/shopContext';
+import { PRODUCT_IMAGE_FALLBACK, handleProductImageError } from '../assets/assets';
 
-const ProductItem = ({ id, image, name, price }) => {
-  const { products, currency, wishlist, toggleWishlist } = useContext(ShopContext);
-  const imgUrl = Array.isArray(image) ? image[0] : image;
-  const isWishlisted = wishlist.includes(id);
+const ProductItem = ({ id, image, name, price, category, soldOut, headingAs = 'h3' }) => {
+  const { products, formatPrice, wishlist, toggleWishlist } = useContext(ShopContext);
+  const Heading = headingAs;
+
+  const images = Array.isArray(image) ? image.filter(Boolean) : [image].filter(Boolean);
+  const primaryImg = images[0] || PRODUCT_IMAGE_FALLBACK;
+  const secondaryImg = images.length > 1 ? images[1] : null;
+
   const productMeta = products.find((p) => p._id === id);
-  const isSoldOut = Boolean(productMeta?.soldOut);
+  const isSoldOut = Boolean(soldOut ?? productMeta?.soldOut);
+  const itemCategory = category || productMeta?.category;
+  const isWishlisted = wishlist.includes(id);
 
   return (
-    <div className="relative group glass-card glass-card-hover rounded-2xl overflow-hidden flex flex-col justify-between w-full min-w-0">
-      {isSoldOut && (
-        <span className="absolute top-2 left-2 z-20 px-2 py-0.5 rounded-full bg-rose-500/90 text-white text-[9px] sm:text-[10px] font-bold tracking-wider uppercase shadow">
-          Sold Out
-        </span>
-      )}
-
-      <button
-        type="button"
-        onClick={(e) => {
-          e.preventDefault();
-          toggleWishlist(id);
-        }}
-        aria-label="Toggle wishlist"
-        className="absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-20 w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-black/65 backdrop-blur-md border border-white/15 hover:border-violet-400/60 flex items-center justify-center cursor-pointer transition-all hover:scale-110"
-      >
-        <svg
-          className={`w-3.5 h-3.5 sm:w-4 sm:h-4 transition-colors ${
-            isWishlisted ? 'text-violet-400 fill-violet-400' : 'text-zinc-300 fill-none'
-          }`}
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth="2"
+    <article className="group relative flex flex-col w-full min-w-0">
+      <div className="relative w-full aspect-[3/4] bg-[#F5F5F3] overflow-hidden">
+        <Link
+          to={`/product/${id}`}
+          onClick={() => window.scrollTo(0, 0)}
+          className="block w-full h-full"
         >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-          />
-        </svg>
-      </button>
-
-      <Link onClick={() => window.scrollTo(0, 0)} to={`/product/${id}`} className="cursor-pointer block">
-        <div className="w-full aspect-[3/4] bg-zinc-950 overflow-hidden relative">
           <img
-            className={`w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ${
-              isSoldOut ? 'opacity-50 grayscale' : ''
-            }`}
-            src={imgUrl}
+            src={primaryImg}
             alt={name}
             loading="lazy"
+            decoding="async"
+            onError={handleProductImageError}
+            className={`w-full h-full object-cover object-top transition-opacity duration-500 ${
+              secondaryImg ? 'group-hover:opacity-0' : 'group-hover:scale-[1.03] transition-transform duration-700'
+            } ${isSoldOut ? 'opacity-65 grayscale-[30%]' : ''}`}
           />
-        </div>
-        <div className="p-2.5 sm:p-3.5 space-y-1">
-          <p className="text-[11px] sm:text-sm font-medium text-zinc-200 truncate group-hover:text-white transition-colors">
-            {name}
+          {secondaryImg && (
+            <img
+              src={secondaryImg}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              onError={(e) => {
+                e.currentTarget.style.display = 'none';
+              }}
+              className={`absolute inset-0 w-full h-full object-cover object-top opacity-0 group-hover:opacity-100 transition-opacity duration-500 ${
+                isSoldOut ? 'grayscale-[30%]' : ''
+              }`}
+            />
+          )}
+        </Link>
+
+        {isSoldOut && (
+          <span className="pointer-events-none absolute top-3 left-3 bg-white/95 border border-[#E5E5E5] px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-[#262626]">
+            Sold Out
+          </span>
+        )}
+
+        <button
+          type="button"
+          onClick={(e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            toggleWishlist(id);
+          }}
+          aria-label={isWishlisted ? `Remove ${name} from wishlist` : `Save ${name} to wishlist`}
+          aria-pressed={isWishlisted}
+          className="absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer transition-opacity sm:opacity-85 sm:group-hover:opacity-100"
+        >
+          <span className="w-8 h-8 flex items-center justify-center bg-white/90 border border-[#E5E5E5] hover:border-[#14243D] transition-colors">
+            <svg
+              className={`w-4 h-4 transition-colors ${
+                isWishlisted ? 'text-[#14243D] fill-[#14243D]' : 'text-[#262626] fill-none'
+              }`}
+              viewBox="0 0 24 24"
+              stroke="currentColor"
+              strokeWidth="1.6"
+            >
+              <path
+                strokeLinecap="square"
+                strokeLinejoin="miter"
+                d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+              />
+            </svg>
+          </span>
+        </button>
+      </div>
+
+      <Link
+        to={`/product/${id}`}
+        onClick={() => window.scrollTo(0, 0)}
+        className="pt-3 space-y-1 block"
+      >
+        {itemCategory && (
+          <p className="text-[10px] uppercase tracking-[0.16em] text-[#666666]">
+            {itemCategory}
           </p>
-          <div className="flex items-center justify-between gap-1.5">
-            <p className="text-xs sm:text-base font-bold text-white tabular-nums shrink-0">
-              {currency}{price}
-            </p>
-            <span className={`text-[10px] sm:text-[11px] font-medium truncate transition-colors ${isSoldOut ? 'text-rose-400' : 'text-zinc-500 group-hover:text-violet-400'}`}>
-              {isSoldOut ? 'Sold out' : 'View →'}
-            </span>
-          </div>
+        )}
+        <Heading className="text-[13px] sm:text-sm font-normal text-[#262626] truncate group-hover:text-[#14243D] transition-colors">
+          {name}
+        </Heading>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[13px] sm:text-sm font-medium text-[#262626] tabular-nums">
+            {formatPrice(price)}
+          </p>
+          {isSoldOut && (
+            <span className="text-[11px] text-[#666666]">Unavailable</span>
+          )}
         </div>
       </Link>
-    </div>
+    </article>
   );
 };
 

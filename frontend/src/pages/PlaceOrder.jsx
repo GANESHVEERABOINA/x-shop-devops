@@ -1,14 +1,42 @@
-import React, { useContext, useEffect, useState } from 'react';
-import { ShopContext } from '../context/ShopContext';
+import { useContext, useEffect, useMemo, useState } from 'react';
+import { ShopContext } from '../context/shopContext';
 import { toast } from 'react-toastify';
 import axios from 'axios';
 import OrderSuccessModal from '../components/OrderSuccessModal';
+import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { getSafeClientMessage } from '../config/siteConfig';
+
+const RAZORPAY_SCRIPT_URL = 'https://checkout.razorpay.com/v1/checkout.js';
+let razorpayLoadPromise = null;
+
+const loadRazorpayScript = () => {
+  if (typeof window !== 'undefined' && window.Razorpay) {
+    return Promise.resolve(true);
+  }
+  if (razorpayLoadPromise) return razorpayLoadPromise;
+  razorpayLoadPromise = new Promise((resolve) => {
+    const existing = document.querySelector(`script[src="${RAZORPAY_SCRIPT_URL}"]`);
+    if (existing) {
+      existing.addEventListener('load', () => resolve(Boolean(window.Razorpay)), { once: true });
+      existing.addEventListener('error', () => resolve(false), { once: true });
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = RAZORPAY_SCRIPT_URL;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.head.appendChild(script);
+  }).finally(() => {
+    razorpayLoadPromise = null;
+  });
+  return razorpayLoadPromise;
+};
 
 const PlaceOrder = () => {
   const [method, setMethod] = useState('cod');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Coupon state
   const [couponInput, setCouponInput] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState(null);
   const [discountAmount, setDiscountAmount] = useState(0);
@@ -23,13 +51,18 @@ const PlaceOrder = () => {
     getCartAmount,
     delivery_fee,
     products,
-    currency,
+    formatPrice,
     userData,
     fetchUserProfile,
   } = useContext(ShopContext);
 
+  useDocumentTitle('Checkout');
+
   const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [confirmedOrderId, setConfirmedOrderId] = useState('');
   const [selectedAddrId, setSelectedAddrId] = useState(null);
+  const [useNewAddress, setUseNewAddress] = useState(false);
+  const [formErrors, setFormErrors] = useState({});
 
   const [formData, setFormData] = useState({
     firstName: '',
@@ -44,6 +77,8 @@ const PlaceOrder = () => {
   });
 
   const isLoggedIn = Boolean(token || localStorage.getItem('token'));
+  const savedAddresses = useMemo(() => userData?.addresses || [], [userData]);
+  const hasSavedAddresses = savedAddresses.length > 0;
 
   useEffect(() => {
     if (!isLoggedIn) {
@@ -52,34 +87,38 @@ const PlaceOrder = () => {
     }
   }, [isLoggedIn, navigate]);
 
-  const hasSavedAddresses = userData?.addresses && userData.addresses.length > 0;
-
   useEffect(() => {
-    if (userData) {
-      if (userData.email) setFormData((prev) => ({ ...prev, email: userData.email }));
-      if (userData.name) {
-        const parts = userData.name.split(' ');
-        setFormData((prev) => ({
-          ...prev,
-          firstName: parts[0] || '',
-          lastName: parts.slice(1).join(' ') || '',
-        }));
-      }
-      if (hasSavedAddresses) {
-        const first = userData.addresses[0];
-        setSelectedAddrId(first.id);
-        setFormData((prev) => ({
-          ...prev,
-          street: first.street || '',
-          city: first.city || '',
-          state: first.state || '',
-          zipcode: first.zipcode || '',
-          country: first.country || 'India',
-          phone: first.phone || '',
-        }));
-      }
+    if (!userData) return;
+    const parts = (userData.name || '').trim().split(/\s+/).filter(Boolean);
+    const baseName = {
+      email: userData.email || '',
+      firstName: parts[0] || '',
+      lastName: parts.slice(1).join(' ') || '',
+    };
+
+    if (savedAddresses.length > 0 && !useNewAddress) {
+      const first = savedAddresses[0];
+      setSelectedAddrId(first.id);
+      setFormData((prev) => ({
+        ...prev,
+        email: first.email || baseName.email || prev.email || '',
+        firstName: first.firstName || baseName.firstName || prev.firstName || '',
+        lastName:
+          first.lastName !== undefined ? first.lastName : baseName.lastName || prev.lastName || '',
+        street: first.street || '',
+        city: first.city || '',
+        state: first.state || '',
+        zipcode: first.zipcode || '',
+        country: first.country || 'India',
+        phone: first.phone || '',
+      }));
+    } else {
+      setFormData((prev) => ({
+        ...prev,
+        ...baseName,
+      }));
     }
-  }, [userData]);
+  }, [userData, savedAddresses, useNewAddress]);
 
   if (!isLoggedIn) return null;
 
@@ -91,21 +130,28 @@ const PlaceOrder = () => {
   const handleApplyCoupon = async () => {
     const clean = couponInput.trim().toUpperCase();
     if (!clean) {
-      toast.info('Enter a coupon code first');
+      toast.info('Enter a promo code first');
       return;
     }
     if (subtotal <= 0) {
-      toast.error('Your cart is empty');
+      toast.error('Your bag is empty');
       return;
     }
 
+    const activeToken = token || localStorage.getItem('token');
     setApplyingCoupon(true);
     try {
-      const res = await axios.post(backendUrl + '/api/coupon/validate', {
-        code: clean,
-        subtotal,
-      });
-
+      const res = await axios.post(
+        `${backendUrl}/api/coupon/validate`,
+        {
+          code: clean,
+          subtotal,
+        },
+        {
+          headers: { token: activeToken },
+          timeout: 10000,
+        }
+      );
       if (res.data.success) {
         setAppliedCoupon(res.data.coupon);
         setDiscountAmount(res.data.discountAmount);
@@ -116,8 +162,12 @@ const PlaceOrder = () => {
         setDiscountAmount(0);
         toast.error(res.data.message);
       }
-    } catch (err) {
-      toast.error(err.message);
+    } catch (error) {
+      setAppliedCoupon(null);
+      setDiscountAmount(0);
+      toast.error(
+        getSafeClientMessage(error, 'Unable to validate promo code right now. Please try again.')
+      );
     } finally {
       setApplyingCoupon(false);
     }
@@ -127,13 +177,18 @@ const PlaceOrder = () => {
     setAppliedCoupon(null);
     setDiscountAmount(0);
     setCouponInput('');
-    toast.info('Coupon removed');
   };
 
   const handleSelectAddress = (addr) => {
+    setUseNewAddress(false);
     setSelectedAddrId(addr.id);
+    setFormErrors({});
+    const parts = (userData?.name || '').trim().split(/\s+/).filter(Boolean);
     setFormData((prev) => ({
       ...prev,
+      firstName: addr.firstName || parts[0] || prev.firstName || '',
+      lastName: addr.lastName !== undefined ? addr.lastName : parts.slice(1).join(' ') || '',
+      email: addr.email || userData?.email || prev.email || '',
       street: addr.street || '',
       city: addr.city || '',
       state: addr.state || '',
@@ -141,12 +196,75 @@ const PlaceOrder = () => {
       country: addr.country || 'India',
       phone: addr.phone || '',
     }));
-    toast.info('Delivery address selected');
   };
 
   const onChangeHandler = (event) => {
     const { name, value } = event.target;
     setFormData((data) => ({ ...data, [name]: value }));
+    if (formErrors[name]) {
+      setFormErrors((prev) => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const validateAddress = () => {
+    const errors = {};
+    if (!formData.firstName.trim()) errors.firstName = 'Name is required';
+    if (!formData.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
+      errors.email = 'Valid email is required';
+    }
+    if (!formData.street.trim()) errors.street = 'Street address is required';
+    if (!formData.city.trim()) errors.city = 'City is required';
+    if (!formData.state.trim()) errors.state = 'State is required';
+    if (!String(formData.zipcode).trim()) errors.zipcode = 'Postal code is required';
+    if (!formData.country.trim()) errors.country = 'Country is required';
+    if (!String(formData.phone).trim() || String(formData.phone).trim().length < 8) {
+      errors.phone = 'Valid phone number is required';
+    }
+    setFormErrors(errors);
+    if (Object.keys(errors).length > 0 && hasSavedAddresses && !useNewAddress) {
+      // Reveal fields automatically so the customer can see and fix any missing detail
+      setUseNewAddress(true);
+    }
+    return Object.keys(errors).length === 0;
+  };
+
+  const initRazorpayPayment = async (order, activeToken) => {
+    const loaded = await loadRazorpayScript();
+    if (!loaded || !window.Razorpay) {
+      toast.error('Razorpay checkout script is unavailable');
+      return;
+    }
+    const options = {
+      key: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
+      amount: order.amount,
+      currency: order.currency,
+      name: 'X·SHOP',
+      description: 'Order Payment',
+      order_id: order.id,
+      receipt: order.receipt,
+      handler: async (response) => {
+        try {
+          const verifyRes = await axios.post(
+            `${backendUrl}/api/order/verifyRazorpay`,
+            response,
+            { headers: { token: activeToken }, timeout: 15000 }
+          );
+          if (verifyRes.data.success) {
+            setCartItems({});
+            setConfirmedOrderId(order.receipt || '');
+            setShowSuccessModal(true);
+          } else {
+            toast.error(verifyRes.data.message || 'Payment verification failed');
+          }
+        } catch (error) {
+          toast.error(
+            getSafeClientMessage(error, 'Unable to verify Razorpay payment right now')
+          );
+        }
+      },
+    };
+    const rzp = new window.Razorpay(options);
+    rzp.open();
   };
 
   const onSubmitHandler = async (event) => {
@@ -160,190 +278,277 @@ const PlaceOrder = () => {
       return;
     }
 
+    if (!validateAddress()) {
+      toast.error('Please review the highlighted shipping fields');
+      return;
+    }
+
     try {
-      let orderItems = [];
-      for (const items in cartItems) {
-        for (const item in cartItems[items]) {
-          if (cartItems[items][item] > 0) {
-            let itemInfo = structuredClone(products.find((product) => product._id === items));
+      const orderItems = [];
+      for (const itemId of Object.keys(cartItems)) {
+        const sizesMap = cartItems[itemId];
+        if (!sizesMap || typeof sizesMap !== 'object') continue;
+        for (const sizeKey of Object.keys(sizesMap)) {
+          if (sizesMap[sizeKey] > 0) {
+            const itemInfo = products.find((product) => product._id === itemId);
             if (itemInfo) {
-              itemInfo.size = item;
-              itemInfo.quantity = cartItems[items][item];
-              orderItems.push(itemInfo);
+              const cloned = structuredClone(itemInfo);
+              cloned.size = sizeKey;
+              cloned.quantity = sizesMap[sizeKey];
+              orderItems.push(cloned);
             }
           }
         }
       }
 
       if (orderItems.length === 0) {
-        toast.error('Your cart is empty. Add items before placing an order.');
+        toast.error('Your bag is empty. Add items before placing an order.');
         navigate('/collection');
         return;
       }
 
       setIsSubmitting(true);
 
-      let orderData = {
+      const orderData = {
         address: formData,
         items: orderItems,
         amount: totalAmount,
-        paymentMethod: method.toUpperCase(),
+        paymentMethod: method === 'stripe' ? 'Stripe' : method === 'razorpay' ? 'Razorpay' : 'COD',
         couponCode: appliedCoupon ? appliedCoupon.code : '',
-        saveNewAddress: !hasSavedAddresses,
+        saveNewAddress: !hasSavedAddresses || useNewAddress,
       };
 
       if (method === 'cod') {
-        const response = await axios.post(backendUrl + '/api/order/place', orderData, {
+        const response = await axios.post(`${backendUrl}/api/order/place`, orderData, {
           headers: { token: activeToken },
+          timeout: 15000,
         });
         if (response.data.success) {
           setCartItems({});
           setAppliedCoupon(null);
           setDiscountAmount(0);
           setCouponInput('');
+          setConfirmedOrderId(response.data.orderId || '');
           if (!hasSavedAddresses) fetchUserProfile(activeToken);
           setShowSuccessModal(true);
         } else {
           toast.error(response.data.message);
         }
       } else if (method === 'stripe') {
-        const responseStripe = await axios.post(backendUrl + '/api/order/stripe', orderData, {
+        const responseStripe = await axios.post(`${backendUrl}/api/order/stripe`, orderData, {
           headers: { token: activeToken },
+          timeout: 15000,
         });
-        if (responseStripe.data.success) {
+        if (responseStripe.data.success && responseStripe.data.session_url) {
           window.location.replace(responseStripe.data.session_url);
         } else {
-          toast.error(responseStripe.data.message);
+          toast.error(responseStripe.data.message || 'Stripe checkout unavailable');
+        }
+      } else if (method === 'razorpay') {
+        const responseRazorpay = await axios.post(`${backendUrl}/api/order/razorpay`, orderData, {
+          headers: { token: activeToken },
+          timeout: 15000,
+        });
+        if (responseRazorpay.data.success && responseRazorpay.data.order) {
+          await initRazorpayPayment(responseRazorpay.data.order, activeToken);
+        } else {
+          toast.error(responseRazorpay.data.message || 'Razorpay checkout unavailable');
         }
       }
     } catch (error) {
-      console.log(error);
-      toast.error(error.message);
+      toast.error(
+        getSafeClientMessage(
+          error,
+          'Unable to place order right now. Please check your connection and try again.'
+        )
+      );
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const renderField = (name, label, type = 'text', placeholder = '', half = false) => (
+    <div className={half ? '' : 'w-full'}>
+      <label
+        htmlFor={`checkout-${name}`}
+        className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#262626] mb-1.5"
+      >
+        {label}
+      </label>
+      <input
+        id={`checkout-${name}`}
+        name={name}
+        type={type}
+        value={formData[name]}
+        onChange={onChangeHandler}
+        placeholder={placeholder}
+        aria-invalid={Boolean(formErrors[name])}
+        aria-describedby={formErrors[name] ? `err-${name}` : undefined}
+        className={`w-full min-h-[44px] px-3.5 border text-sm text-[#262626] outline-none ${
+          formErrors[name] ? 'border-[#991B1B]' : 'border-[#E5E5E5] focus:border-[#14243D]'
+        }`}
+      />
+      {formErrors[name] && (
+        <p id={`err-${name}`} className="text-[11px] text-[#991B1B] mt-1">
+          {formErrors[name]}
+        </p>
+      )}
+    </div>
+  );
+
   return (
-    <form onSubmit={onSubmitHandler} className="max-w-[1400px] mx-auto px-4 sm:px-6 pt-8 pb-24 text-zinc-100">
-      <div className="mb-8 border-b border-white/[0.08] pb-5">
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-violet-400 uppercase mb-1">
+    <form
+      onSubmit={onSubmitHandler}
+      noValidate
+      className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14"
+    >
+      <div className="border-b border-[#E5E5E5] pb-5 mb-8">
+        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#666666]">
           Checkout
         </p>
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-          Complete Your Order
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#262626] mt-1">
+          Shipping & Payment
         </h1>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* LEFT: Address Selection / Form */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        {/* Left: Shipping Address */}
         <div className="lg:col-span-7 space-y-6">
-          {hasSavedAddresses ? (
-            <div className="glass-card rounded-3xl p-6 sm:p-7 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">Delivery Address</h3>
-                <span className="text-xs text-zinc-500">Select an address</span>
+          {hasSavedAddresses && (
+            <div className="border border-[#E5E5E5] p-6 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="font-serif text-2xl font-medium text-[#262626]">
+                  Saved Addresses
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !useNewAddress;
+                    setUseNewAddress(next);
+                    if (next) {
+                      setSelectedAddrId(null);
+                      setFormData((prev) => ({
+                        ...prev,
+                        street: '',
+                        city: '',
+                        state: '',
+                        zipcode: '',
+                        phone: '',
+                      }));
+                    } else if (savedAddresses[0]) {
+                      handleSelectAddress(savedAddresses[0]);
+                    }
+                  }}
+                  className="text-xs font-medium uppercase tracking-[0.12em] text-[#14243D] underline underline-offset-4 cursor-pointer py-1"
+                >
+                  {useNewAddress ? 'Use Saved Address' : '+ Enter Different Address'}
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {userData.addresses.map((addr, idx) => {
-                  const isSelected = selectedAddrId === addr.id;
-                  return (
-                    <div
-                      key={addr.id || idx}
-                      onClick={() => handleSelectAddress(addr)}
-                      className={`p-4 rounded-2xl border cursor-pointer transition space-y-1.5 ${
-                        isSelected
-                          ? 'bg-violet-500/15 border-violet-400/50 shadow-[0_0_24px_-10px_rgba(139,92,246,0.5)]'
-                          : 'bg-white/[0.03] border-white/10 hover:border-white/25'
-                      }`}
-                    >
-                      <div className="flex items-center justify-between">
-                        <span className="glass-pill text-[10px] font-semibold px-2.5 py-0.5 rounded-full uppercase text-zinc-200">
-                          {addr.type || 'Home'}
-                        </span>
-                        {isSelected && (
-                          <span className="text-violet-300 text-xs font-semibold">Selected</span>
-                        )}
-                      </div>
-                      <p className="text-xs font-semibold text-white pt-1">{addr.street}</p>
-                      <p className="text-[11px] text-zinc-400">
-                        {addr.city}, {addr.state} - {addr.zipcode}
-                      </p>
-                      <p className="text-[11px] text-zinc-500">{addr.phone}</p>
-                    </div>
-                  );
-                })}
-              </div>
+              {!useNewAddress && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {savedAddresses.map((addr, idx) => {
+                    const isSelected = selectedAddrId === addr.id;
+                    return (
+                      <button
+                        type="button"
+                        key={addr.id || idx}
+                        onClick={() => handleSelectAddress(addr)}
+                        className={`p-4 border text-left transition-colors cursor-pointer space-y-1.5 ${
+                          isSelected
+                            ? 'border-[#14243D] bg-[#F5F5F3]'
+                            : 'border-[#E5E5E5] bg-white hover:border-[#262626]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#14243D]">
+                            {addr.type || 'Home'}
+                          </span>
+                          {isSelected && (
+                            <span className="text-[10px] uppercase tracking-[0.12em] text-[#14243D] font-medium">
+                              Selected
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs font-medium text-[#262626]">{addr.street}</p>
+                        <p className="text-[11px] text-[#666666]">
+                          {addr.city}, {addr.state} — {addr.zipcode}
+                        </p>
+                        <p className="text-[11px] text-[#666666]">{addr.phone}</p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
-          ) : (
-            <div className="glass-card rounded-3xl p-6 sm:p-7 space-y-5">
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold text-white">Delivery Information</h3>
-                <span className="glass-pill text-[11px] font-medium text-violet-300 px-3 py-1 rounded-full">
-                  Auto-saved to profile
-                </span>
+          )}
+
+          {(!hasSavedAddresses || useNewAddress) && (
+            <div className="border border-[#E5E5E5] p-6 sm:p-7 space-y-4">
+              <h2 className="font-serif text-2xl font-medium text-[#262626]">
+                Delivery Details
+              </h2>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {renderField('firstName', 'First Name', 'text', 'Aarav', true)}
+                {renderField('lastName', 'Last Name (Optional)', 'text', 'Mehta', true)}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <input required onChange={onChangeHandler} name="firstName" value={formData.firstName} type="text" placeholder="First name" className="glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
-                <input required onChange={onChangeHandler} name="lastName" value={formData.lastName} type="text" placeholder="Last name" className="glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
+              {renderField('email', 'Email Address', 'email', 'name@example.com')}
+              {renderField('street', 'Street Address', 'text', 'House no., building, street')}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {renderField('city', 'City', 'text', 'Hyderabad', true)}
+                {renderField('state', 'State', 'text', 'Telangana', true)}
               </div>
 
-              <input required onChange={onChangeHandler} name="email" value={formData.email} type="email" placeholder="Email address" className="w-full glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
-              <input required onChange={onChangeHandler} name="street" value={formData.street} type="text" placeholder="Street address" className="w-full glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <input required onChange={onChangeHandler} name="city" value={formData.city} type="text" placeholder="City" className="glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
-                <input required onChange={onChangeHandler} name="state" value={formData.state} type="text" placeholder="State" className="glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {renderField('zipcode', 'Postal Code', 'text', '500081', true)}
+                {renderField('country', 'Country', 'text', 'India', true)}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <input required onChange={onChangeHandler} name="zipcode" value={formData.zipcode} type="number" placeholder="Zipcode" className="glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
-                <input required onChange={onChangeHandler} name="country" value={formData.country} type="text" placeholder="Country" className="glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
-              </div>
-
-              <input required onChange={onChangeHandler} name="phone" value={formData.phone} type="number" placeholder="Phone number" className="w-full glass-input rounded-xl px-4 py-3 text-sm placeholder:text-zinc-500" />
+              {renderField('phone', 'Phone Number', 'tel', '+91 98765 43210')}
             </div>
           )}
         </div>
 
-        {/* RIGHT: Summary, Coupon Code & Payment */}
-        <div className="lg:col-span-5 glass-card rounded-3xl p-6 sm:p-7 space-y-6 lg:sticky lg:top-24">
-          <h3 className="text-base font-semibold text-white">Order Summary</h3>
+        {/* Right: Order Summary, Coupon & Payment */}
+        <div className="lg:col-span-5 border border-[#E5E5E5] bg-[#F5F5F3] p-6 sm:p-7 space-y-6 lg:sticky lg:top-24">
+          <h2 className="font-serif text-2xl font-medium text-[#262626] border-b border-[#DDDCD7] pb-3">
+            Order Summary
+          </h2>
 
-          {/* Coupon Code Input Box */}
+          {/* Promo Code */}
           <div className="space-y-2.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
-              Promo / Coupon Code
-            </p>
+            <label
+              htmlFor="checkout-coupon"
+              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#262626]"
+            >
+              Promo Code
+            </label>
 
             {appliedCoupon ? (
-              <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-2xl bg-emerald-500/12 border border-emerald-400/30">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white border border-[#14243D]">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs font-bold text-emerald-300">
-                      {appliedCoupon.code}
-                    </span>
-                    <span className="text-[11px] font-semibold text-emerald-400">
-                      Applied
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-zinc-400 truncate mt-0.5">
-                    You saved {currency}{effectiveDiscount}.00 ({appliedCoupon.desc})
+                  <p className="font-mono text-xs font-semibold text-[#14243D]">
+                    {appliedCoupon.code} · Applied
+                  </p>
+                  <p className="text-[11px] text-[#666666] truncate mt-0.5">
+                    Saved {formatPrice(effectiveDiscount)} ({appliedCoupon.desc})
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleRemoveCoupon}
-                  className="text-xs font-semibold text-zinc-400 hover:text-rose-400 transition cursor-pointer shrink-0"
+                  className="text-xs text-[#991B1B] hover:underline cursor-pointer shrink-0"
                 >
                   Remove
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2">
+              <div className="flex gap-2">
                 <input
+                  id="checkout-coupon"
                   type="text"
                   value={couponInput}
                   onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
@@ -353,91 +558,102 @@ const PlaceOrder = () => {
                       handleApplyCoupon();
                     }
                   }}
-                  placeholder="Enter coupon code (e.g. WELCOME15)"
-                  className="flex-1 glass-input rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-mono uppercase placeholder:font-sans placeholder:normal-case placeholder:text-zinc-500"
+                  placeholder="Enter code"
+                  className="flex-1 min-h-[42px] px-3.5 border border-[#E5E5E5] bg-white text-xs font-mono uppercase text-[#262626] outline-none focus:border-[#14243D]"
                 />
                 <button
                   type="button"
                   disabled={applyingCoupon || !couponInput.trim()}
                   onClick={handleApplyCoupon}
-                  className="btn-violet px-4 py-2.5 rounded-xl text-xs font-semibold cursor-pointer disabled:opacity-50 shrink-0"
+                  className="min-h-[42px] px-5 bg-[#14243D] text-white text-xs font-medium uppercase tracking-[0.12em] disabled:opacity-50 cursor-pointer"
                 >
-                  {applyingCoupon ? 'Checking...' : 'Apply'}
+                  {applyingCoupon ? 'Checking' : 'Apply'}
                 </button>
               </div>
             )}
           </div>
 
-          {/* Totals Breakdown */}
-          <div className="space-y-3 text-sm text-zinc-400 border-y border-white/[0.08] py-4">
-            <div className="flex justify-between">
+          {/* Totals */}
+          <div className="space-y-3 text-xs sm:text-sm border-y border-[#DDDCD7] py-4">
+            <div className="flex justify-between text-[#666666]">
               <span>Subtotal</span>
-              <span className="font-medium text-zinc-200 tabular-nums">{currency}{subtotal.toFixed(2)}</span>
+              <span className="font-medium text-[#262626] tabular-nums">
+                {formatPrice(subtotal)}
+              </span>
             </div>
-
             {effectiveDiscount > 0 && (
-              <div className="flex justify-between text-emerald-400">
-                <span>Coupon Discount ({appliedCoupon?.code})</span>
-                <span className="font-semibold tabular-nums">-{currency}{effectiveDiscount.toFixed(2)}</span>
+              <div className="flex justify-between text-[#166534]">
+                <span>Discount ({appliedCoupon?.code})</span>
+                <span className="font-medium tabular-nums">
+                  −{formatPrice(effectiveDiscount)}
+                </span>
               </div>
             )}
-
-            <div className="flex justify-between">
-              <span>Shipping</span>
-              <span className="font-medium text-zinc-200 tabular-nums">{currency}{shipping.toFixed(2)}</span>
+            <div className="flex justify-between text-[#666666]">
+              <span>Standard Shipping</span>
+              <span className="font-medium text-[#262626] tabular-nums">
+                {formatPrice(shipping)}
+              </span>
             </div>
-
-            <div className="flex justify-between text-base font-bold text-white pt-2 border-t border-white/[0.06]">
+            <div className="flex justify-between text-base font-semibold text-[#14243D] pt-2 border-t border-[#DDDCD7]">
               <span>Total</span>
-              <span className="text-lg tabular-nums">{currency}{totalAmount.toFixed(2)}</span>
+              <span className="tabular-nums">{formatPrice(totalAmount)}</span>
             </div>
           </div>
 
           {/* Payment Method */}
-          <div className="space-y-3">
-            <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+          <fieldset className="space-y-2.5">
+            <legend className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#262626]">
               Payment Method
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => setMethod('cod')}
-                className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  method === 'cod'
-                    ? 'bg-violet-500/15 border-violet-400/50 text-white'
-                    : 'glass-pill text-zinc-400 hover:text-white'
-                }`}
-              >
-                <span className={`w-3 h-3 rounded-full border ${method === 'cod' ? 'bg-violet-400 border-violet-300' : 'border-zinc-500'}`} />
-                <span>Cash on Delivery</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setMethod('stripe')}
-                className={`flex items-center gap-2.5 px-4 py-3 rounded-xl border text-xs font-semibold transition cursor-pointer ${
-                  method === 'stripe'
-                    ? 'bg-violet-500/15 border-violet-400/50 text-white'
-                    : 'glass-pill text-zinc-400 hover:text-white'
-                }`}
-              >
-                <span className={`w-3 h-3 rounded-full border ${method === 'stripe' ? 'bg-violet-400 border-violet-300' : 'border-zinc-500'}`} />
-                <span>Stripe / Card</span>
-              </button>
+            </legend>
+            <div className="grid grid-cols-1 gap-2.5 pt-1">
+              {[
+                { key: 'cod', label: 'Cash on Delivery (COD)' },
+                { key: 'stripe', label: 'Stripe Card Checkout' },
+                { key: 'razorpay', label: 'Razorpay Checkout' },
+              ].map((opt) => {
+                const selected = method === opt.key;
+                return (
+                  <button
+                    type="button"
+                    key={opt.key}
+                    onClick={() => setMethod(opt.key)}
+                    aria-pressed={selected}
+                    className={`min-h-[44px] px-4 border flex items-center gap-3 text-xs font-medium text-left transition-colors cursor-pointer ${
+                      selected
+                        ? 'border-[#14243D] bg-white text-[#14243D]'
+                        : 'border-[#E5E5E5] bg-white/70 text-[#262626] hover:border-[#262626]'
+                    }`}
+                  >
+                    <span
+                      className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                        selected ? 'border-[#14243D]' : 'border-[#666666]'
+                      }`}
+                    >
+                      {selected && <span className="w-2 h-2 rounded-full bg-[#14243D]" />}
+                    </span>
+                    <span>{opt.label}</span>
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          </fieldset>
 
           <button
             type="submit"
             disabled={isSubmitting || subtotal === 0}
-            className="w-full py-3.5 rounded-xl btn-primary font-semibold text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-[48px] bg-[#14243D] hover:bg-[#0F1C30] text-white text-xs font-medium tracking-[0.14em] uppercase transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {isSubmitting ? 'Placing Order...' : `Place Order • ${currency}${totalAmount.toFixed(2)}`}
+            {isSubmitting ? 'Processing Order...' : `Place Order · ${formatPrice(totalAmount)}`}
           </button>
         </div>
       </div>
 
-      <OrderSuccessModal isOpen={showSuccessModal} onClose={() => setShowSuccessModal(false)} />
+      <OrderSuccessModal
+        isOpen={showSuccessModal}
+        orderId={confirmedOrderId}
+        onClose={() => setShowSuccessModal(false)}
+      />
     </form>
   );
 };

@@ -1,139 +1,60 @@
-import React, { useContext, useState } from 'react';
-import { ShopContext } from '../context/ShopContext';
+import { Link } from 'react-router-dom';
 
 const Hero = () => {
-  const { navigate } = useContext(ShopContext);
-  const [heroImgLoaded, setHeroImgLoaded] = useState(true);
-
-  const scrollToCollection = () => {
-    const el = document.getElementById('explore-collection');
-    if (el) {
-      el.scrollIntoView({ behavior: 'smooth' });
-    } else {
-      navigate('/collection');
-    }
-  };
+  const baseUrl = import.meta.env.BASE_URL || '/';
 
   return (
-    <section className="pt-3 md:pt-5 pb-2">
-      <div className="relative w-full rounded-[24px] md:rounded-[34px] overflow-hidden border border-white/[0.12] bg-[#040308] min-h-[340px] sm:min-h-[430px] lg:min-h-[500px] flex flex-col justify-between shadow-[0_30px_90px_-20px_rgba(0,0,0,0.95)]">
-        {/* Studio Ambient Backdrop (Visible when hero-banner.jpg is not placed yet) */}
-        <div
-          className="pointer-events-none absolute inset-0 z-0"
-          style={{
-            background:
-              'radial-gradient(circle at 55% 36%, rgba(124,58,237,0.48) 0%, rgba(79,70,229,0.22) 38%, rgba(8,6,18,0.92) 72%, rgba(0,0,0,0.98) 100%)',
-          }}
-        />
-
-        {/* Subtle Luxury Brand Watermark in Backdrop */}
-        {!heroImgLoaded && (
-          <div className="pointer-events-none absolute inset-0 z-[1] flex items-center justify-center select-none overflow-hidden">
-            <span className="text-[110px] sm:text-[180px] lg:text-[230px] font-extrabold tracking-[0.18em] text-white/[0.035] uppercase whitespace-nowrap">
-              X·SHOP
-            </span>
-          </div>
-        )}
-
-        {/* FIXED CUSTOM HERO IMAGE ONLY (Place your image at: frontend/public/hero-banner.jpg) */}
-        {heroImgLoaded && (
-          <img
-            src="/hero-banner.jpg"
-            alt="X-Shop Editorial Campaign"
-            onError={() => setHeroImgLoaded(false)}
-            className="pointer-events-none absolute inset-0 z-[1] w-full h-full object-cover object-center"
-          />
-        )}
-
-        {/* Cinematic Dark Vignette so White Typography Stays Crisp Over Any Image */}
-        <div
-          className="pointer-events-none absolute inset-0 z-[2]"
-          style={{
-            background:
-              'linear-gradient(180deg, rgba(0,0,0,0.48) 0%, rgba(0,0,0,0.2) 40%, rgba(0,0,0,0.72) 80%, rgba(0,0,0,0.92) 100%)',
-          }}
-        />
-
-        {/* Top Editorial Strip */}
-        <div className="relative z-10 flex items-start justify-between p-5 sm:p-8 lg:p-10">
-          <div className="hidden sm:flex flex-col gap-1 text-[11px] font-medium text-zinc-200/90">
-            <button
-              type="button"
-              onClick={scrollToCollection}
-              className="text-left hover:text-white transition cursor-pointer"
-            >
-              New Arrivals
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/collection')}
-              className="text-left hover:text-white transition cursor-pointer"
-            >
-              Signature Clothing
-            </button>
-            <button
-              type="button"
-              onClick={() => navigate('/about')}
-              className="text-left hover:text-white transition cursor-pointer"
-            >
-              Editorial Lookbook
-            </button>
-          </div>
-
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-black/45 backdrop-blur-md border border-white/15">
-            <span className="text-xs font-extrabold tracking-[0.3em] text-white uppercase">
-              X<span className="text-violet-400">·</span>SHOP
-            </span>
-          </div>
-
-          <div className="hidden sm:block text-right">
-            <p className="text-xs font-semibold text-white">Season 2026</p>
-            <p className="text-[11px] text-violet-300">Flagship Drop</p>
+    <section className="w-full bg-[#F5F5F3] border-b border-[#E5E5E5]">
+      <div className="relative max-w-store mx-auto grid grid-cols-1 lg:grid-cols-12 lg:min-h-[calc(80svh-104px)] lg:max-h-[760px]">
+        {/* Editorial Copy Column */}
+        <div className="lg:col-span-5 flex flex-col justify-center px-5 sm:px-8 lg:pl-12 lg:pr-6 py-7 sm:py-12 lg:py-16 order-2 lg:order-1 bg-white lg:bg-[#F5F5F3]">
+          <div className="max-w-md space-y-4 sm:space-y-5">
+            <p className="text-[11px] font-medium tracking-[0.22em] text-[#14243D] uppercase">
+              Season 2026 · Ready-to-Wear
+            </p>
+            <h1 className="font-serif text-3xl sm:text-5xl lg:text-[54px] font-medium tracking-tight text-[#262626] leading-[1.06]">
+              Architectural Essentials
+            </h1>
+            <p className="text-sm text-[#666666] leading-relaxed">
+              Restrained silhouettes tailored for daily wear — pairing midnight navy outerwear
+              with clean proportions in cotton, knit, and structured layers.
+            </p>
+            <div className="flex flex-wrap items-center gap-4 pt-1 sm:pt-2">
+              <Link
+                to="/collection"
+                className="min-h-[44px] px-7 inline-flex items-center justify-center bg-[#14243D] hover:bg-[#0F1C30] text-white text-xs font-medium tracking-[0.16em] uppercase transition-colors"
+              >
+                Explore Collection
+              </Link>
+              <Link
+                to="/collection?sort=newest"
+                className="min-h-[44px] px-4 inline-flex items-center justify-center text-xs font-medium tracking-[0.14em] uppercase text-[#262626] border-b border-[#262626] hover:text-[#14243D] hover:border-[#14243D] transition-colors"
+              >
+                New Arrivals
+              </Link>
+            </div>
           </div>
         </div>
 
-        {/* Bottom Editorial Headline + Scroll Button */}
-        <div className="relative z-10 p-5 sm:p-8 lg:p-10 pt-6 flex flex-col md:flex-row md:items-end justify-between gap-5">
-          <div className="space-y-3 max-w-xl">
-            <h1 className="text-3xl sm:text-5xl lg:text-[52px] font-bold tracking-tight text-white leading-[1.06]">
-              Where Fashion
-              <span className="block text-transparent bg-clip-text bg-gradient-to-r from-white via-violet-200 to-violet-400">
-                Meets Expression.
-              </span>
-            </h1>
-
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-5 pt-1">
-              <p className="text-xs sm:text-sm text-zinc-200/85 leading-relaxed max-w-sm">
-                Explore a collection designed to blend modern trends with timeless comfort — crafted for the confident.
-              </p>
-
-              <button
-                type="button"
-                onClick={scrollToCollection}
-                className="btn-primary w-fit px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer shrink-0"
-              >
-                Explore Drop
-              </button>
-            </div>
-          </div>
-
-          <div className="flex items-center md:flex-col md:items-end justify-between gap-3">
-            <div className="md:text-right">
-              <p className="text-xs font-semibold text-white">New Collection</p>
-              <p className="text-[11px] text-violet-300 font-medium">2026 Edition</p>
-            </div>
-
-            <button
-              type="button"
-              onClick={scrollToCollection}
-              aria-label="Scroll to collection"
-              className="w-11 h-11 rounded-full bg-white/[0.08] hover:bg-white/[0.16] backdrop-blur-xl border border-white/25 flex items-center justify-center text-white transition hover:translate-y-0.5 cursor-pointer"
-            >
-              <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 14l-7 7m0 0l-7-7m7 7V3" />
-              </svg>
-            </button>
-          </div>
+        {/* Full-Bleed Architectural Studio Photography */}
+        <div className="lg:col-span-7 relative h-[38svh] min-h-[240px] max-h-[360px] sm:h-[44svh] sm:max-h-[420px] lg:h-auto lg:max-h-none overflow-hidden bg-[#DDDCD7] order-1 lg:order-2">
+          <picture>
+            <source
+              media="(max-width: 767px)"
+              srcSet={`${baseUrl}hero-campaign-mobile.webp`}
+              width="770"
+              height="768"
+            />
+            <img
+              src={`${baseUrl}hero-campaign.webp`}
+              alt="X·SHOP Season 2026 campaign featuring tailored midnight navy outerwear and stone trousers"
+              width="1376"
+              height="768"
+              fetchPriority="high"
+              decoding="sync"
+              className="w-full h-full object-cover object-center lg:object-right"
+            />
+          </picture>
         </div>
       </div>
     </section>

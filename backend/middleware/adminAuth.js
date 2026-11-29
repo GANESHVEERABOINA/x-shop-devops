@@ -1,63 +1,54 @@
 import jwt from 'jsonwebtoken';
 import adminModel from '../models/adminModel.js';
+import { cleanString, extractRequestToken, getJwtSecret } from '../utils/security.js';
 
 const adminAuth = async (req, res, next) => {
-    try {
-        const { token } = req.headers;
-        if (!token) {
-            return res.json({ success: false, message: "Not Authorized Login Again" });
-        }
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-        // Legacy Primary Admin string token support
-        if (typeof decoded === 'string') {
-            if (decoded !== process.env.ADMIN_EMAIL + process.env.ADMIN_PASSWORD) {
-                return res.json({ success: false, message: "Not Authorized Login Again" });
-            }
-            req.admin = {
-                _id: 'primary-admin',
-                name: 'Primary Admin',
-                email: process.env.ADMIN_EMAIL,
-                role: 'Primary Admin',
-                isPrimary: true
-            };
-            return next();
-        }
-
-        // Primary Admin object token
-        if (decoded.isPrimary && decoded.email === process.env.ADMIN_EMAIL) {
-            req.admin = {
-                _id: 'primary-admin',
-                name: 'Primary Admin',
-                email: process.env.ADMIN_EMAIL,
-                role: 'Primary Admin',
-                isPrimary: true
-            };
-            return next();
-        }
-
-        // Secondary Admin token (re-verify in DB so revoked admins lose access immediately)
-        if (decoded.id) {
-            const adminDoc = await adminModel.findById(decoded.id).select('-password');
-            if (!adminDoc) {
-                return res.json({ success: false, message: "Admin access revoked. Login again." });
-            }
-            req.admin = {
-                _id: adminDoc._id,
-                name: adminDoc.name,
-                email: adminDoc.email,
-                role: adminDoc.role,
-                isPrimary: false
-            };
-            return next();
-        }
-
-        return res.json({ success: false, message: "Not Authorized Login Again" });
-    } catch (error) {
-        console.log(error);
-        res.json({ success: false, message: error.message });
+  try {
+    const rawToken = extractRequestToken(req);
+    if (!rawToken) {
+      return res.status(401).json({ success: false, message: 'Not Authorized Login Again' });
     }
+
+    const decoded = jwt.verify(rawToken, getJwtSecret());
+    if (!decoded || typeof decoded !== 'object') {
+      return res.status(401).json({ success: false, message: 'Not Authorized Login Again' });
+    }
+
+    const envPrimaryEmail = cleanString(process.env.ADMIN_EMAIL).toLowerCase();
+    if (
+      decoded.isPrimary === true &&
+      envPrimaryEmail &&
+      cleanString(decoded.email).toLowerCase() === envPrimaryEmail
+    ) {
+      req.admin = {
+        _id: 'primary-admin',
+        name: 'Primary Admin',
+        email: process.env.ADMIN_EMAIL,
+        role: 'Primary Admin',
+        isPrimary: true,
+      };
+      return next();
+    }
+
+    if (typeof decoded.id === 'string' && decoded.id) {
+      const adminDoc = await adminModel.findById(decoded.id).select('-password');
+      if (!adminDoc) {
+        return res.status(401).json({ success: false, message: 'Admin access revoked. Login again.' });
+      }
+      req.admin = {
+        _id: adminDoc._id,
+        name: adminDoc.name,
+        email: adminDoc.email,
+        role: adminDoc.role,
+        isPrimary: false,
+      };
+      return next();
+    }
+
+    return res.status(401).json({ success: false, message: 'Not Authorized Login Again' });
+  } catch {
+    return res.status(401).json({ success: false, message: 'Not Authorized Login Again' });
+  }
 };
 
 export default adminAuth;

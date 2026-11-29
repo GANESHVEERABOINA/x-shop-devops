@@ -1,270 +1,464 @@
-import React, { useEffect, useMemo, useState } from 'react'
-import axios from 'axios'
-import { backendUrl, currency } from '../App'
-import { toast } from 'react-toastify'
+import { useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
+import { formatCurrency } from '../utils/config';
+import {
+  RANGE_OPTIONS,
+  buildRevenueSeries,
+  computeKpis,
+  computePeriodDeltaPct,
+  filterOrdersByRange,
+  getPreviousPeriodOrders,
+} from '../utils/metrics';
 
-const Analytics = ({ token }) => {
-  const [orders, setOrders] = useState([])
-  const [metric, setMetric] = useState('revenue')
-  const [daysRange, setDaysRange] = useState(90)
-  const [hoveredIdx, setHoveredIdx] = useState(null)
+const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
+  const [metric, setMetric] = useState('revenue');
+  const [hoveredIdx, setHoveredIdx] = useState(null);
 
-  useEffect(() => {
-    if (!token) return;
-    const load = async () => {
-      try {
-        const res = await axios.post(backendUrl + '/api/order/list', {}, { headers: { token } });
-        if (res.data.success) {
-          setOrders(res.data.orders.filter((o) => Array.isArray(o.items) && o.items.length > 0));
-        }
-      } catch (err) {
-        toast.error(err.message);
-      }
-    };
-    load();
-  }, [token]);
-
-  const filtered = useMemo(() => {
-    const cutoff = Date.now() - daysRange * 24 * 60 * 60 * 1000;
-    return orders.filter((o) => Number(o.date) >= cutoff && o.status !== 'Cancelled');
-  }, [orders, daysRange]);
-
-  const totalRevenue = filtered.reduce((s, o) => s + Number(o.amount || 0), 0);
-  const totalOrders = filtered.length;
-  const avgOrder = totalOrders ? Math.round(totalRevenue / totalOrders) : 0;
-  const totalUnits = filtered.reduce(
-    (s, o) => s + o.items.reduce((q, it) => q + Number(it.quantity || 1), 0),
-    0
+  const rangedOrders = useMemo(
+    () => filterOrdersByRange(orders, dateRange),
+    [orders, dateRange]
+  );
+  const previousOrders = useMemo(
+    () => getPreviousPeriodOrders(orders, dateRange),
+    [orders, dateRange]
   );
 
-  const series = useMemo(() => {
-    const buckets = 8;
-    const stepMs = (daysRange * 24 * 60 * 60 * 1000) / buckets;
-    const startTs = Date.now() - daysRange * 24 * 60 * 60 * 1000;
-    const vals = new Array(buckets).fill(0);
-    const labels = [];
+  const currentKpis = useMemo(
+    () => computeKpis(rangedOrders, products),
+    [rangedOrders, products]
+  );
+  const previousKpis = useMemo(
+    () => computeKpis(previousOrders, products),
+    [previousOrders, products]
+  );
 
-    for (let i = 0; i < buckets; i++) {
-      const d = new Date(startTs + i * stepMs);
-      labels.push(d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }));
+  const activeNonCancelled = useMemo(
+    () => rangedOrders.filter((o) => o.status !== 'Cancelled'),
+    [rangedOrders]
+  );
+
+  const totalUnits = useMemo(
+    () =>
+      activeNonCancelled.reduce(
+        (sum, o) => sum + (o.items || []).reduce((q, it) => q + Number(it.quantity || 1), 0),
+        0
+      ),
+    [activeNonCancelled]
+  );
+
+  const chartSeries = useMemo(() => {
+    const base = buildRevenueSeries(activeNonCancelled, dateRange);
+    if (metric === 'orders') {
+      return { ...base, vals: base.counts, max: Math.max(...base.counts, 4) };
     }
-
-    filtered.forEach((o) => {
-      const idx = Math.min(buckets - 1, Math.max(0, Math.floor((Number(o.date) - startTs) / stepMs)));
-      if (metric === 'revenue') vals[idx] += Number(o.amount || 0);
-      else if (metric === 'orders') vals[idx] += 1;
-      else if (metric === 'units') vals[idx] += o.items.reduce((q, it) => q + Number(it.quantity || 1), 0);
-      else vals[idx] += Number(o.amount || 0);
-    });
-
     if (metric === 'aov') {
-      const orderCounts = new Array(buckets).fill(0);
-      filtered.forEach((o) => {
-        const idx = Math.min(buckets - 1, Math.max(0, Math.floor((Number(o.date) - startTs) / stepMs)));
-        orderCounts[idx] += 1;
-      });
-      for (let i = 0; i < buckets; i++) {
-        vals[i] = orderCounts[i] ? Math.round(vals[i] / orderCounts[i]) : 0;
-      }
+      const aovs = base.values.map((v, i) => (base.counts[i] ? Math.round(v / base.counts[i]) : 0));
+      return { ...base, vals: aovs, max: Math.max(...aovs, 100) };
     }
+    return { ...base, vals: base.values, max: base.maxVal };
+  }, [activeNonCancelled, dateRange, metric]);
 
-    const max = Math.max(...vals, 10);
-    return { vals, labels, max };
-  }, [filtered, daysRange, metric]);
-
-  const w = 700;
-  const h = 210;
-  const stepX = w / (series.vals.length - 1);
-  const pts = series.vals.map((v, i) => ({
+  const w = 680;
+  const h = 200;
+  const stepX = w / Math.max(1, chartSeries.vals.length - 1);
+  const pts = chartSeries.vals.map((v, i) => ({
     x: i * stepX,
-    y: 20 + (h - 36) - (v / series.max) * (h - 36),
+    y: 18 + (h - 36) - (v / chartSeries.max) * (h - 36),
   }));
-  let line = `M ${pts[0].x} ${pts[0].y}`;
+  let linePath = pts.length ? `M ${pts[0].x} ${pts[0].y}` : '';
   for (let i = 0; i < pts.length - 1; i++) {
     const cx = (pts[i].x + pts[i + 1].x) / 2;
-    line += ` C ${cx} ${pts[i].y}, ${cx} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
+    linePath += ` C ${cx} ${pts[i].y}, ${cx} ${pts[i + 1].y}, ${pts[i + 1].x} ${pts[i + 1].y}`;
   }
-  const area = `${line} L ${w} ${h} L 0 ${h} Z`;
+  const areaPath = linePath ? `${linePath} L ${w} ${h} L 0 ${h} Z` : '';
 
-  const formatMetricVal = (val) =>
-    metric === 'revenue' || metric === 'aov' ? `${currency}${val.toLocaleString('en-IN')}` : val;
+  const categoryPerformance = useMemo(() => {
+    const map = {};
+    activeNonCancelled.forEach((o) => {
+      (o.items || []).forEach((it) => {
+        const cat = it.category || 'Uncategorized';
+        if (!map[cat]) map[cat] = { category: cat, units: 0, revenue: 0 };
+        const qty = Number(it.quantity || 1);
+        map[cat].units += qty;
+        map[cat].revenue += Number(it.price || 0) * qty;
+      });
+    });
+    return Object.values(map).sort((a, b) => b.revenue - a.revenue);
+  }, [activeNonCancelled]);
 
-  const kpis = [
-    { key: 'revenue', label: 'Revenue', value: `${currency}${totalRevenue.toLocaleString('en-IN')}`, sub: `Last ${daysRange} days` },
-    { key: 'orders', label: 'Orders', value: totalOrders, sub: `Last ${daysRange} days` },
-    { key: 'aov', label: 'Average order', value: `${currency}${avgOrder.toLocaleString('en-IN')}`, sub: 'Per active order' },
-    { key: 'units', label: 'Units sold', value: totalUnits, sub: 'Total items ordered' },
-  ];
+  const productPerformance = useMemo(() => {
+    const map = {};
+    activeNonCancelled.forEach((o) => {
+      (o.items || []).forEach((it) => {
+        const key = it._id || it.name;
+        if (!map[key]) {
+          map[key] = {
+            name: it.name,
+            category: it.category || '—',
+            units: 0,
+            revenue: 0,
+          };
+        }
+        const qty = Number(it.quantity || 1);
+        map[key].units += qty;
+        map[key].revenue += Number(it.price || 0) * qty;
+      });
+    });
+    return Object.values(map).sort((a, b) => b.revenue - a.revenue).slice(0, 10);
+  }, [activeNonCancelled]);
 
-  const funnel = [
-    { label: 'Order Placed', count: orders.length, color: 'bg-indigo-500' },
-    {
-      label: 'Packing / Shipped',
-      count: orders.filter((o) => ['Packing', 'Shipped', 'Out for delivery', 'Delivered'].includes(o.status)).length,
-      color: 'bg-violet-500',
-    },
-    { label: 'Delivered', count: orders.filter((o) => o.status === 'Delivered').length, color: 'bg-emerald-400' },
-  ];
+  const statusBreakdown = useMemo(() => {
+    const map = {};
+    rangedOrders.forEach((o) => {
+      const st = o.status || 'Unknown';
+      map[st] = (map[st] || 0) + 1;
+    });
+    return Object.entries(map).sort((a, b) => b[1] - a[1]);
+  }, [rangedOrders]);
+
+  const exportSalesReport = () => {
+    const header = [
+      'Period',
+      'Orders',
+      'Non-Cancelled Orders',
+      'Units Sold',
+      'Merchandise Sales Excl. Shipping (INR)',
+      'Shipping Collected (INR)',
+      'Gross Active Sales (INR)',
+      'AOV (INR)',
+    ];
+    const row = [
+      RANGE_OPTIONS.find((r) => r.key === dateRange)?.label || dateRange,
+      currentKpis.totalOrders,
+      currentKpis.nonCancelledCount,
+      totalUnits,
+      currentKpis.netMerchandiseSales,
+      currentKpis.shippingRevenue,
+      currentKpis.grossSales,
+      currentKpis.aov,
+    ];
+    const prodHeader = ['', '', '', '', '', '', '', ''];
+    const prodTitle = ['Product', 'Category', 'Units Sold', 'Item Revenue (INR)', '', '', '', ''];
+    const prodRows = productPerformance.map((p) => [p.name, p.category, p.units, p.revenue, '', '', '', '']);
+
+    const csv = [header, row, prodHeader, prodTitle, ...prodRows]
+      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `xshop-sales-report-${dateRange.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Sales report exported');
+  };
+
+  const salesDelta =
+    dateRange === 'ALL'
+      ? null
+      : computePeriodDeltaPct(currentKpis.grossSales, previousKpis.grossSales);
+  const ordersDelta =
+    dateRange === 'ALL'
+      ? null
+      : computePeriodDeltaPct(currentKpis.totalOrders, previousKpis.totalOrders);
 
   return (
-    <div className='w-full space-y-5'>
-      <div className='flex flex-col sm:flex-row sm:items-end justify-between gap-4'>
+    <div className="space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className='text-2xl sm:text-3xl font-bold tracking-tight text-white'>Analytics</h2>
-          <p className='text-xs sm:text-sm text-zinc-400 mt-1'>
-            Click any metric card to inspect real store trends
+          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Analytics & Reports</h2>
+          <p className="text-xs text-[var(--text-secondary)]">
+            Verified sales, category performance, and order trends
           </p>
         </div>
 
-        <div className='flex items-center p-1 rounded-full glass-pill text-xs self-start sm:self-auto'>
-          {[
-            { d: 30, label: '30 days' },
-            { d: 90, label: '90 days' },
-            { d: 365, label: '12 months' },
-          ].map((item) => (
-            <button
-              type='button'
-              key={item.d}
-              onClick={() => setDaysRange(item.d)}
-              className={`px-3.5 py-1.5 rounded-full font-semibold transition cursor-pointer ${
-                daysRange === item.d ? 'btn-violet' : 'text-zinc-400 hover:text-white'
-              }`}
-            >
-              {item.label}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-1 p-1 admin-card">
+            {RANGE_OPTIONS.map((opt) => (
+              <button
+                key={opt.key}
+                type="button"
+                onClick={() => setDateRange(opt.key)}
+                className={`px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer ${
+                  dateRange === opt.key
+                    ? 'bg-[#14243D] text-white'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                {opt.key}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={exportSalesReport}
+            className="min-h-[38px] px-4 admin-btn-secondary text-xs font-medium cursor-pointer"
+          >
+            Export Report CSV
+          </button>
         </div>
       </div>
 
-      {/* 4 Selectable Metric Cards */}
-      <div className='grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'>
-        {kpis.map((card) => {
-          const active = metric === card.key;
+      {/* KPI Selector Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {[
+          {
+            key: 'revenue',
+            label: 'Gross Active Sales',
+            value: formatCurrency(currentKpis.grossSales),
+            sub:
+              salesDelta !== null
+                ? `${salesDelta >= 0 ? '+' : ''}${salesDelta}% vs prior period`
+                : currentKpis.nonCancelledCount === 0
+                ? 'Excludes cancelled · ₹0 shipping'
+                : `Excludes cancelled · incl. ${formatCurrency(currentKpis.shippingRevenue)} shipping`,
+          },
+          {
+            key: 'orders',
+            label: 'Total Orders',
+            value: currentKpis.totalOrders,
+            sub: ordersDelta !== null ? `${ordersDelta >= 0 ? '+' : ''}${ordersDelta}% vs prior period` : `${currentKpis.nonCancelledCount} active`,
+          },
+          {
+            key: 'aov',
+            label: 'Average Order Value',
+            value: formatCurrency(currentKpis.aov),
+            sub: 'Gross sales / active orders',
+          },
+          {
+            key: 'revenue',
+            label: 'Units Sold',
+            value: totalUnits,
+            sub: 'Across non-cancelled orders',
+            static: true,
+          },
+        ].map((card, i) => {
+          const isSelected = !card.static && metric === card.key;
           return (
             <button
-              type='button'
-              key={card.key}
-              onClick={() => setMetric(card.key)}
-              className={`cirrel-panel rounded-[24px] p-5 text-left space-y-2 transition cursor-pointer ${
-                active ? 'border-violet-500 ring-2 ring-violet-500/35' : 'glass-card-hover'
-              }`}
+              key={i}
+              type="button"
+              onClick={() => !card.static && setMetric(card.key)}
+              className={`admin-card p-5 text-left space-y-1.5 ${
+                card.static ? 'cursor-default' : 'cursor-pointer'
+              } ${isSelected ? 'ring-2 ring-[#2563EB]' : ''}`}
             >
-              <p className='text-xs font-medium text-zinc-400'>{card.label}</p>
-              <p className='text-3xl font-bold text-white tabular-nums'>{card.value}</p>
-              <p className='text-[11px] text-emerald-400 font-medium'>{card.sub}</p>
+              <p className="text-xs font-medium text-[var(--text-secondary)]">{card.label}</p>
+              <p className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
+                {card.value}
+              </p>
+              <p className="text-[11px] text-[var(--text-secondary)]">{card.sub}</p>
             </button>
           );
         })}
       </div>
 
-      {/* Main Curve Chart with Fixed Horizontal Axis */}
-      <div className='cirrel-panel rounded-[28px] p-6 space-y-4'>
-        <div className='flex items-center justify-between'>
+      {/* Trend Chart */}
+      <div className="admin-card p-5 sm:p-6 space-y-4">
+        <div className="flex items-center justify-between">
           <div>
-            <h3 className='text-sm font-semibold text-white capitalize'>
-              {metric === 'aov' ? 'Average Order Value' : metric}
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              {metric === 'revenue'
+                ? 'Gross Sales Trend'
+                : metric === 'orders'
+                ? 'Order Volume Trend'
+                : 'Average Order Value Trend'}
             </h3>
-            <p className='text-xs text-zinc-400 mt-0.5'>Real trend across the last {daysRange} days</p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              Click KPI cards above to switch chart metric
+            </p>
           </div>
-          <span className='glass-pill px-3 py-1 rounded-full text-[11px] font-semibold text-violet-400'>
-            Live DB
-          </span>
         </div>
 
-        <div className='relative w-full pt-2'>
+        <div className="relative pt-3">
           {hoveredIdx !== null && pts[hoveredIdx] && (
             <div
-              style={{
-                left: `${Math.min(84, Math.max(10, (hoveredIdx / 7) * 100))}%`,
-              }}
-              className='pointer-events-none absolute top-0 z-20 -translate-x-1/2 rounded-2xl bg-[#f8fafc] text-slate-900 px-3.5 py-2 shadow-xl border border-slate-200 text-xs'
+              style={{ left: `${Math.min(84, Math.max(12, (hoveredIdx / Math.max(1, pts.length - 1)) * 100))}%` }}
+              className="pointer-events-none absolute top-0 z-10 -translate-x-1/2 admin-card px-3 py-1.5 text-xs shadow-md"
             >
-              <p className='font-extrabold text-sm tabular-nums text-slate-900'>
-                {formatMetricVal(series.vals[hoveredIdx])}
+              <p className="font-semibold text-[var(--text-primary)] tabular-nums">
+                {metric === 'orders'
+                  ? `${chartSeries.vals[hoveredIdx]} orders`
+                  : formatCurrency(chartSeries.vals[hoveredIdx])}
               </p>
-              <p className='text-[11px] text-slate-500'>{series.labels[hoveredIdx]}</p>
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {chartSeries.labels[hoveredIdx]}
+              </p>
             </div>
           )}
 
           <svg
             viewBox={`0 0 ${w} ${h}`}
-            className='w-full h-[210px] overflow-visible'
-            preserveAspectRatio='none'
+            className="w-full h-[200px] overflow-visible"
+            preserveAspectRatio="none"
             onMouseLeave={() => setHoveredIdx(null)}
           >
             <defs>
-              <linearGradient id='analyticsFill' x1='0' y1='0' x2='0' y2='1'>
-                <stop offset='0%' stopColor='#8b5cf6' stopOpacity='0.38' />
-                <stop offset='100%' stopColor='#000000' stopOpacity='0' />
+              <linearGradient id="analyticsNavyFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#14243D" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="#14243D" stopOpacity="0.01" />
               </linearGradient>
             </defs>
-            {[0.25, 0.5, 0.75].map((p, idx) => (
-              <line key={idx} x1='0' y1={h * p} x2={w} y2={h * p} stroke='rgba(148,163,184,0.14)' strokeDasharray='4 6' />
+            {[0.25, 0.5, 0.75].map((r, idx) => (
+              <line
+                key={idx}
+                x1="0"
+                y1={h * r}
+                x2={w}
+                y2={h * r}
+                stroke="var(--border)"
+                strokeDasharray="4 4"
+              />
             ))}
-            <path d={area} fill='url(#analyticsFill)' />
-            <path d={line} fill='none' stroke='#8b5cf6' strokeWidth='2.8' strokeLinecap='round' />
+            {areaPath && <path d={areaPath} fill="url(#analyticsNavyFill)" />}
+            {linePath && <path d={linePath} fill="none" stroke="#14243D" strokeWidth="2.5" />}
             {pts.map((pt, idx) => (
               <g key={idx}>
                 <circle
                   cx={pt.x}
                   cy={pt.y}
-                  r={hoveredIdx === idx ? '5.5' : '3.5'}
-                  fill={hoveredIdx === idx ? '#ffffff' : '#c4b5fd'}
-                  stroke='#7c3aed'
-                  strokeWidth='2'
-                  className='cursor-pointer'
-                  onMouseEnter={() => setHoveredIdx(idx)}
+                  r={hoveredIdx === idx ? '5' : '3.5'}
+                  fill="#FFFFFF"
+                  stroke="#2563EB"
+                  strokeWidth="2"
                 />
                 <rect
                   x={pt.x - 36}
-                  y='0'
-                  width='72'
+                  y="0"
+                  width="72"
                   height={h}
-                  fill='transparent'
-                  className='cursor-pointer'
+                  fill="transparent"
+                  className="cursor-pointer"
                   onMouseEnter={() => setHoveredIdx(idx)}
                 />
               </g>
             ))}
           </svg>
 
-          {/* Horizontal Flex Axis (Never stacks vertically) */}
-          <div className='flex items-center justify-between gap-2 text-[11px] text-zinc-500 pt-3'>
-            {series.labels.map((l, idx) => (
-              <span key={idx} className='truncate text-center flex-1'>{l}</span>
+          <div className="flex items-center justify-between gap-2 pt-2 text-[11px] text-[var(--text-secondary)]">
+            {chartSeries.labels.map((lbl, idx) => (
+              <span key={idx} className="truncate text-center flex-1">
+                {lbl}
+              </span>
             ))}
           </div>
         </div>
       </div>
 
-      {/* Fulfillment Funnel */}
-      <div className='cirrel-panel rounded-[28px] p-6 space-y-4'>
-        <div>
-          <h3 className='text-sm font-semibold text-white'>Fulfillment funnel</h3>
-          <p className='text-xs text-zinc-400 mt-0.5'>How orders progress from placement to delivery</p>
+      {/* Category Performance + Orders by Status + Top Products */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div className="lg:col-span-6 admin-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--border)]">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+              Sales by Category
+            </h3>
+          </div>
+          {categoryPerformance.length === 0 ? (
+            <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
+              No category sales in selected range.
+            </p>
+          ) : (
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-[var(--surface-subtle)] border-b border-[var(--border)] text-[11px] text-[var(--text-secondary)] uppercase">
+                  <th className="py-3 px-4 font-semibold">Category</th>
+                  <th className="py-3 px-4 font-semibold text-right">Units</th>
+                  <th className="py-3 px-4 font-semibold text-right">Item Revenue</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)] tabular-nums">
+                {categoryPerformance.map((c) => (
+                  <tr key={c.category}>
+                    <td className="py-3 px-4 font-medium text-[var(--text-primary)]">
+                      {c.category}
+                    </td>
+                    <td className="py-3 px-4 text-right text-[var(--text-secondary)]">{c.units}</td>
+                    <td className="py-3 px-4 text-right font-semibold text-[var(--text-primary)]">
+                      {formatCurrency(c.revenue)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
 
-        <div className='space-y-3'>
-          {funnel.map((step) => {
-            const pct = orders.length ? Math.round((step.count / orders.length) * 100) : 0;
-            return (
-              <div key={step.label} className='space-y-1.5 text-xs'>
-                <div className='flex justify-between'>
-                  <span className='font-medium text-zinc-200'>{step.label}</span>
-                  <span className='text-zinc-400 tabular-nums'>
-                    <strong className='text-white'>{step.count}</strong> ({pct}%)
-                  </span>
-                </div>
-                <div className='w-full h-2.5 rounded-full bg-white/[0.06] overflow-hidden'>
-                  <div style={{ width: `${Math.max(4, pct)}%` }} className={`h-full rounded-full ${step.color}`} />
-                </div>
-              </div>
-            );
-          })}
+        <div className="lg:col-span-6 admin-card overflow-hidden">
+          <div className="px-5 py-4 border-b border-[var(--border)]">
+            <h3 className="text-sm font-semibold text-[var(--text-primary)]">Orders by Status</h3>
+          </div>
+          {statusBreakdown.length === 0 ? (
+            <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
+              No orders in selected range.
+            </p>
+          ) : (
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-[var(--surface-subtle)] border-b border-[var(--border)] text-[11px] text-[var(--text-secondary)] uppercase">
+                  <th className="py-3 px-4 font-semibold">Status</th>
+                  <th className="py-3 px-4 font-semibold text-right">Orders</th>
+                  <th className="py-3 px-4 font-semibold text-right">Share</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)] tabular-nums">
+                {statusBreakdown.map(([st, count]) => (
+                  <tr key={st}>
+                    <td className="py-3 px-4 font-medium text-[var(--text-primary)]">{st}</td>
+                    <td className="py-3 px-4 text-right text-[var(--text-primary)]">{count}</td>
+                    <td className="py-3 px-4 text-right text-[var(--text-secondary)]">
+                      {rangedOrders.length ? Math.round((count / rangedOrders.length) * 100) : 0}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
         </div>
       </div>
-    </div>
-  )
-}
 
-export default Analytics
+      {/* Top Performing Products */}
+      <div className="admin-card overflow-hidden">
+        <div className="px-5 py-4 border-b border-[var(--border)]">
+          <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+            Top Performing Products (by Item Revenue)
+          </h3>
+        </div>
+        {productPerformance.length === 0 ? (
+          <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
+            No product sales recorded in selected range.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-[var(--surface-subtle)] border-b border-[var(--border)] text-[11px] text-[var(--text-secondary)] uppercase">
+                  <th className="py-3 px-4 font-semibold">Product</th>
+                  <th className="py-3 px-4 font-semibold">Category</th>
+                  <th className="py-3 px-4 font-semibold text-right">Units Sold</th>
+                  <th className="py-3 px-4 font-semibold text-right">Item Revenue</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)] tabular-nums">
+                {productPerformance.map((p) => (
+                  <tr key={p.name}>
+                    <td className="py-3 px-4 font-medium text-[var(--text-primary)]">{p.name}</td>
+                    <td className="py-3 px-4 text-[var(--text-secondary)]">{p.category}</td>
+                    <td className="py-3 px-4 text-right">{p.units}</td>
+                    <td className="py-3 px-4 text-right font-semibold text-[var(--text-primary)]">
+                      {formatCurrency(p.revenue)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default Analytics;

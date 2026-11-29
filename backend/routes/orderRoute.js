@@ -1,25 +1,36 @@
-import express from 'express'
-import { placeOrder, placeOrderStripe, placeOrderRazorpay, allOrders, userOrders, updateStatus, verifyStripe, verifyRazorpay, cancelOrder } from '../controllers/orderController.js'
-import adminAuth from '../middleware/adminAuth.js'
-import authUser from '../middleware/auth.js'
+import express from 'express';
+import {
+  placeOrder,
+  placeOrderStripe,
+  placeOrderRazorpay,
+  allOrders,
+  userOrders,
+  updateStatus,
+  verifyStripe,
+  verifyRazorpay,
+  cancelOrder,
+} from '../controllers/orderController.js';
+import adminAuth from '../middleware/adminAuth.js';
+import requireRole from '../middleware/roleAuth.js';
+import authUser from '../middleware/auth.js';
 
-const orderRouter = express.Router()
+const orderRouter = express.Router();
 
-// Admin Features
-orderRouter.post('/list', adminAuth, allOrders)
-orderRouter.post('/status', adminAuth, updateStatus)
+// Admin order operations
+orderRouter.post('/list', adminAuth, allOrders);
+orderRouter.post('/status', adminAuth, requireRole('Primary Admin', 'Manager', 'Order Manager'), updateStatus);
 
-// Payment Features
-orderRouter.post('/place', authUser, placeOrder)
-orderRouter.post('/stripe', authUser, placeOrderStripe)
-orderRouter.post('/razorpay', authUser, placeOrderRazorpay)
+// Customer checkout & gateway initiation
+orderRouter.post('/place', authUser, placeOrder);
+orderRouter.post('/stripe', authUser, placeOrderStripe);
+orderRouter.post('/razorpay', authUser, placeOrderRazorpay);
 
-// User Features
-orderRouter.post('/userorders', authUser, userOrders)
-orderRouter.post('/cancel', authUser, cancelOrder)
+// Customer order history & cancellation
+orderRouter.post('/userorders', authUser, userOrders);
+orderRouter.post('/cancel', authUser, cancelOrder);
 
-// Verify Payment
-orderRouter.post('/verifyStripe', authUser, verifyStripe)
-orderRouter.post('/verifyRazorpay', authUser, verifyRazorpay)
+// Customer payment verification
+orderRouter.post('/verifyStripe', authUser, verifyStripe);
+orderRouter.post('/verifyRazorpay', authUser, verifyRazorpay);
 
-export default orderRouter
+export default orderRouter;
