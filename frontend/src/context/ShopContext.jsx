@@ -339,7 +339,7 @@ const ShopContextProvider = ({ children }) => {
             }
 
             // If same-origin served Nginx HTML / non-API payload, auto-switch to backend :4000
-            if (attempt === 0 && !getInitialBackendUrl() && activeBase === '' && isUnroutedApiResult(response, null)) {
+            if (!getInitialBackendUrl() && activeBase === '' && isUnroutedApiResult(response, null)) {
               const fallback = getFallbackBackendUrl();
               if (fallback) {
                 try {
@@ -365,6 +365,7 @@ const ShopContextProvider = ({ children }) => {
                     return false;
                   }
                   lastError = fallbackErr;
+                  if (attempt < MAX_CATALOG_RETRIES && isTransientError(fallbackErr)) continue;
                   break;
                 }
               }
@@ -388,8 +389,8 @@ const ShopContextProvider = ({ children }) => {
               return false;
             }
 
-            // If same-origin /api hit 404 or Vite proxy refused, immediately try :4000 fallback
-            if (attempt === 0 && !getInitialBackendUrl() && activeBase === '' && isUnroutedApiResult(null, err)) {
+            // Retry the direct backend on each transient failure while same-origin is unrouted.
+            if (!getInitialBackendUrl() && activeBase === '' && isUnroutedApiResult(null, err)) {
               const fallback = getFallbackBackendUrl();
               if (fallback) {
                 try {
@@ -437,10 +438,10 @@ const ShopContextProvider = ({ children }) => {
         }
 
         setBackendReady(true);
-        if (import.meta.env.DEV && lastError) {
+        if (lastError) {
           console.error(
             '[X·SHOP] Catalog fetch failed:',
-            lastError?.response?.status || lastError?.code || lastError?.message
+            lastError?.response?.status || lastError?.code || 'Invalid catalog response'
           );
         }
 
