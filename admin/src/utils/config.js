@@ -1,11 +1,74 @@
-// In production with Ingress/reverse-proxy, use relative path ("").
-// In local dev server (port 5174), fallback to http://localhost:4000.
-export const backendUrl =
-  import.meta.env.VITE_BACKEND_URL !== undefined
-    ? import.meta.env.VITE_BACKEND_URL
-    : window.location.hostname === 'localhost' && window.location.port === '5174'
-    ? 'http://localhost:4000'
-    : '';
+import axios from 'axios';
+
+const normalizeBackendUrl = (raw) => {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  return trimmed === '/api' ? '' : trimmed;
+};
+
+const getFallbackBackendUrl = () => {
+  if (typeof window === 'undefined') return '';
+  const { protocol, hostname, port } = window.location;
+  if (!hostname || port === '4000') return '';
+  const cleanProto = protocol === 'https:' ? 'https:' : 'http:';
+  return `${cleanProto}//${hostname}:4000`;
+};
+
+const configuredBackendUrl = normalizeBackendUrl(import.meta.env.VITE_BACKEND_URL);
+
+// Automatically detects Ingress/proxy same-origin "/api" first, falling back to host:4000
+// in standalone Docker / preview environments where Nginx serves static assets only.
+export let backendUrl = configuredBackendUrl;
+export const getBackendUrl = () => backendUrl;
+
+let resolvedBackend = Boolean(configuredBackendUrl);
+let inflightDiscovery = null;
+
+const isValidJsonApi = (response) =>
+  Boolean(response?.data && typeof response.data === 'object' && 'success' in response.data);
+
+export const ensureBackendUrl = async () => {
+  if (resolvedBackend) return backendUrl;
+  if (inflightDiscovery) return inflightDiscovery;
+
+  inflightDiscovery = (async () => {
+    try {
+      const sameOriginRes = await axios.get('/api/product/list', {
+        timeout: 4000,
+        validateStatus: (s) => s < 600,
+      });
+      if (isValidJsonApi(sameOriginRes)) {
+        backendUrl = '';
+        resolvedBackend = true;
+        return backendUrl;
+      }
+    } catch {
+      // Fall through to host:4000 probe when same-origin fails
+    }
+
+    const fallback = getFallbackBackendUrl();
+    if (fallback) {
+      try {
+        const fallbackRes = await axios.get(`${fallback}/api/product/list`, {
+          timeout: 4000,
+          validateStatus: (s) => s < 600,
+        });
+        if (isValidJsonApi(fallbackRes)) {
+          backendUrl = fallback;
+          resolvedBackend = true;
+          return backendUrl;
+        }
+      } catch {
+        // Keep current backendUrl so later requests can retry discovery
+      }
+    }
+    return backendUrl;
+  })().finally(() => {
+    inflightDiscovery = null;
+  });
+
+  return inflightDiscovery;
+};
 
 export const currency = '₹';
 export const STANDARD_SHIPPING_FEE = 10;

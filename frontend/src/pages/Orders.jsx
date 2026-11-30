@@ -9,7 +9,7 @@ import { PRODUCT_IMAGE_FALLBACK, handleProductImageError } from '../assets/asset
 import { getSafeClientMessage } from '../config/siteConfig';
 
 const Orders = () => {
-  const { backendUrl, token, formatPrice, navigate } = useContext(ShopContext);
+  const { backendUrl, backendReady, token, formatPrice, navigate } = useContext(ShopContext);
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -21,6 +21,7 @@ const Orders = () => {
   useDocumentTitle('Order History');
 
   const loadOrders = useCallback(async () => {
+    if (!backendReady) return;
     if (!token) {
       setLoading(false);
       return;
@@ -45,7 +46,7 @@ const Orders = () => {
     } finally {
       setLoading(false);
     }
-  }, [backendUrl, token]);
+  }, [backendReady, backendUrl, token]);
 
   useEffect(() => {
     loadOrders();

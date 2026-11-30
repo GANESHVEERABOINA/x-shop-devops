@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import axios from 'axios';
-import { ADMIN_SUPPORT_EMAIL, backendUrl } from '../utils/config';
+import { ADMIN_SUPPORT_EMAIL, ensureBackendUrl } from '../utils/config';
 import { toast } from 'react-toastify';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -18,6 +18,7 @@ const Login = ({ setToken }) => {
 
   useEffect(() => {
     mountedRef.current = true;
+    ensureBackendUrl();
     return () => {
       mountedRef.current = false;
       abortRef.current?.abort();
@@ -49,8 +50,11 @@ const Login = ({ setToken }) => {
     setSubmitting(true);
 
     try {
+      const activeBase = await ensureBackendUrl();
+      if (!mountedRef.current || controller.signal.aborted) return;
+
       const response = await axios.post(
-        `${backendUrl}/api/user/admin`,
+        `${activeBase}/api/user/admin`,
         { email: email.trim(), password },
         { timeout: 12000, signal: controller.signal }
       );

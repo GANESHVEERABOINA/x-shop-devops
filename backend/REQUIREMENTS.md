@@ -81,7 +81,7 @@
 - **Network Binding:** `'0.0.0.0'`.
 - **Protocol & TLS:** Plain HTTP (`http.Server`); TLS termination expected upstream outside Node.
 - **API Base Path:** `/api/*`, plus root `/` and `/healthz`, `/readyz`.
-- **CORS Behavior:** Explicit comma-separated `FRONTEND_URL` allowlist when set; when `FRONTEND_URL` is omitted, permits only matching same-host requests (`Origin` host equals `Host` / `X-Forwarded-Host`) plus local dev `localhost`/`127.0.0.1` in non-production—eliminating wildcard `*` credential exposure without breaking single-origin reverse proxies.
+- **CORS Behavior:** Explicit comma-separated `FRONTEND_URL` allowlist when set; when `FRONTEND_URL` is omitted, permits matching same-host requests (`Origin` host equals `Host` / `X-Forwarded-Host`), same-hostname cross-port origins (e.g. standalone Docker `:8000` / `:8001` or VM IP -> `:4000`), and loopback (`localhost` / `127.0.0.1`) across `development` and `production`—blocking untrusted third-party cross-site origins without requiring `FRONTEND_URL` in container secrets.
 
 ---
 
@@ -92,7 +92,7 @@ See sanitized [`backend/.env.example`](./.env.example).
 | Variable | Purpose | Required | Sensitive | Phase | Safe Placeholder | Default | Missing Behavior |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 | `PORT` | HTTP server listen port | Optional | Non-sensitive | Runtime | `4000` | `4000` | Defaults to `4000` |
-| `FRONTEND_URL` | Comma-separated allowed CORS & Stripe redirect origins | Recommended | Non-sensitive | Runtime | `https://shop.example.com` | Unset | Permits same-host / non-prod localhost only |
+| `FRONTEND_URL` | Comma-separated allowed CORS & Stripe redirect origins | Optional | Non-sensitive | Runtime | `https://shop.example.com` | Unset | Permits same-host, same-hostname cross-port, & loopback |
 | `MONGODB_URI` | MongoDB connection URI (`dbName: 'xshop'`) | Required | **Sensitive** | Runtime | `mongodb+srv://<user>:<password>@cluster.example.net/?appName=xshop` | None | Boot fails (`exit 1`) |
 | `JWT_SECRET` | HMAC secret for signing/verifying JWTs | Required | **Sensitive** | Runtime | `<random-256-bit-secret>` | None | Boot fails (`exit 1`) |
 | `ADMIN_EMAIL` | Primary Admin sign-in email | Required | Operational | Runtime | `admin@xshop.com` | None | Boot fails (`exit 1`) |

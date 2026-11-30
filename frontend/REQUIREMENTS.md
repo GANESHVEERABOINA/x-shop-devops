@@ -90,7 +90,7 @@ See [`frontend/.env.example`](./.env.example). All `VITE_*` variables are inline
 
 | Variable Name | Purpose | Required | Sensitivity | Phase | Safe Example Value | Default Value | Missing Behavior |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `VITE_BACKEND_URL` | Override API base URL (`""` for same-origin `/api/*`) | Optional | Public | Build-time | `""` or `https://api.example.com` | `http://localhost:4000` on `:5173`, `""` otherwise | Uses relative `/api/*` |
+| `VITE_BACKEND_URL` | Override API base URL (`""` or unset auto-detects) | Optional | Public | Build-time | `""` or `https://api.example.com` | Unset (auto-detect) | Tries same-origin `/api/*` first (Ingress/Vite proxy), then auto-switches to `<protocol>//<hostname>:4000` in standalone Docker/VM setups |
 | `VITE_RAZORPAY_KEY_ID` | Public Razorpay publishable key ID for modal checkout | Optional (Required for Razorpay) | Public key | Build-time | `rzp_test_xxxxxxxxxxxxxx` | `""` | Razorpay modal lacks public key |
 | `VITE_SUPPORT_PHONE` | Client care phone label | Optional | Public | Build-time | `+91 (40) 555-0132` | `+91 (40) 555-0132` | Uses default `siteConfig` phone |
 | `VITE_SUPPORT_PHONE_HREF` | `tel:` href for support link | Optional | Public | Build-time | `tel:+91405550132` | `tel:+91405550132` | Uses default `tel:` URI |
@@ -109,8 +109,8 @@ See [`frontend/.env.example`](./.env.example). All `VITE_*` variables are inline
 
 ## 8. Operational Characteristics
 
-- **Measured Build Duration:** `2.45s` (zero Vite deprecation warnings under `@vitejs/plugin-react@6.3.0`).
-- **Measured Build Artifact Size:** `912K` (`index-CNkafGZW.js` `307.44 kB` / `98.59 kB` gzip; `PlaceOrder-CoJ2vZu3.js` `15.92 kB` / `5.17 kB` gzip; CSS `42.10 kB` / `8.75 kB` gzip).
+- **Measured Build Duration:** `3.67s` (zero Vite deprecation warnings under `@vitejs/plugin-react@6.3.0`).
+- **Measured Build Artifact Size:** `index-CzRLmKfp.js` `309.33 kB` / `98.98 kB` gzip; `PlaceOrder-KbtbZw89.js` `15.92 kB` / `5.17 kB` gzip; CSS `42.10 kB` / `8.75 kB` gzip.
 - **`localStorage` Usage:** `token` (customer session JWT) and `xshop_recently_viewed`; `sessionStorage`: None.
 - **Logging:** Dev-only `console.warn`/`error` when `import.meta.env.DEV` is true; explicit Axios timeouts (`10s`–`15s`) across customer API calls.
 - **Availability Check:** Static root `GET /` returning `200` `index.html`.
@@ -119,9 +119,9 @@ See [`frontend/.env.example`](./.env.example). All `VITE_*` variables are inline
 
 ## 9. Verification
 
-Final post-Phase-5 + `PlaceOrder.jsx` checkout-fix checks (2026-11-29):
+Final verification checks (2026-11-30):
 1. `cd frontend && npm ls --all`: **Passed** (`0` peer errors).
 2. `cd frontend && npm audit` & `npm audit --omit=dev`: **`0` vulnerabilities**.
 3. `cd frontend && npm run lint`: **Passed** (`0` errors, `0` warnings).
-4. `cd frontend && npm run build`: **Passed** (`126` modules in `2.45s`, `912K`).
-5. **Playwright + `axe-core` (`task-1219`, Chrome `158.0.8127.88` on local mock `dist/`):** `0` overflows (`320`–`2560px`, landscape, `200%` zoom, all subpages), `0` broken images, all 39 functional assertions passed (including single-word account `'GANESH_VEERABOINA'` + saved address COD checkout), `0` `axe-core` violations across `8` storefront views, lab FCP `620 ms`. Live SaaS gateways & non-Chrome browsers remain untested.
+4. `cd frontend && npm run build`: **Passed** (`126` modules in `3.67s`).
+5. **Playwright + `axe-core` (`task-1638` & standalone Docker SPA auto-connect test, Chrome `158.0.8127.88`):** `0` overflows (`320`–`2560px`, landscape, `200%` zoom, all subpages), `0` broken images, all 39 functional assertions passed, standalone unproxied SPA (`127.0.0.1:<port>`) auto-discovered `:4000` backend seamlessly, `0` `axe-core` violations across `8` storefront views, lab FCP `260 ms`. Live SaaS gateways & non-Chrome browsers remain untested.

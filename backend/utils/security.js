@@ -52,6 +52,58 @@ export const parseAllowedOrigins = () => {
     .filter(Boolean);
 };
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+const getRequestHost = (req) => {
+  const forwardedHost = cleanString(req?.headers?.['x-forwarded-host']).split(',')[0].trim();
+  return forwardedHost || cleanString(req?.headers?.host);
+};
+
+const getRequestHostname = (reqHost) => {
+  if (!reqHost) return '';
+  try {
+    return new URL(`http://${reqHost}`).hostname.toLowerCase();
+  } catch {
+    return reqHost.split(':')[0].toLowerCase();
+  }
+};
+
+export const isOriginPermitted = (rawOrigin, req) => {
+  const cleanOrigin = cleanString(rawOrigin).replace(/\/+$/, '');
+  if (!cleanOrigin) return false;
+
+  const configured = parseAllowedOrigins();
+  if (configured.length > 0) {
+    return configured.includes(cleanOrigin);
+  }
+
+  const reqHost = getRequestHost(req);
+  const reqHostname = getRequestHostname(reqHost);
+
+  try {
+    const parsed = new URL(cleanOrigin);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return false;
+    }
+    if (reqHost && parsed.host === reqHost) {
+      return true;
+    }
+    const originHostname = parsed.hostname.toLowerCase();
+    // Allow same-hostname cross-port origins (e.g. Docker :8000/:8001 -> :4000 or VM IP)
+    // and loopback hosts even when NODE_ENV=production inside container images.
+    if (reqHostname && originHostname === reqHostname) {
+      return true;
+    }
+    if (LOOPBACK_HOSTS.has(originHostname)) {
+      return true;
+    }
+  } catch {
+    return false;
+  }
+
+  return false;
+};
+
 export const resolveSafeRedirectOrigin = (req) => {
   const configured = parseAllowedOrigins();
   const rawOrigin = cleanString(req.headers?.origin).replace(/\/+$/, '');
@@ -63,25 +115,11 @@ export const resolveSafeRedirectOrigin = (req) => {
     return configured[0];
   }
 
-  const forwardedHost = cleanString(req.headers?.['x-forwarded-host']).split(',')[0].trim();
-  const reqHost = forwardedHost || cleanString(req.headers?.host);
+  const reqHost = getRequestHost(req);
   const proto = cleanString(req.headers?.['x-forwarded-proto']).split(',')[0].trim() || 'http';
 
-  if (rawOrigin) {
-    try {
-      const parsed = new URL(rawOrigin);
-      if (reqHost && parsed.host === reqHost) {
-        return rawOrigin;
-      }
-      if (
-        process.env.NODE_ENV !== 'production' &&
-        (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
-      ) {
-        return rawOrigin;
-      }
-    } catch {
-      // Fall back below when Origin header is malformed
-    }
+  if (rawOrigin && isOriginPermitted(rawOrigin, req)) {
+    return rawOrigin;
   }
 
   if (reqHost) {

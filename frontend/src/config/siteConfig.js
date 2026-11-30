@@ -26,6 +26,33 @@ export const siteConfig = {
   ],
 };
 
+export const normalizeBackendUrl = (raw) => {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  return trimmed === '/api' ? '' : trimmed;
+};
+
+export const getInitialBackendUrl = () => normalizeBackendUrl(import.meta.env.VITE_BACKEND_URL);
+
+export const getFallbackBackendUrl = () => {
+  if (typeof window === 'undefined') return '';
+  const { protocol, hostname, port } = window.location;
+  if (!hostname || port === '4000') return '';
+  const cleanProto = protocol === 'https:' ? 'https:' : 'http:';
+  return `${cleanProto}//${hostname}:4000`;
+};
+
+export const isUnroutedApiResult = (response, error) => {
+  if (response) {
+    return !response.data || typeof response.data !== 'object' || !('success' in response.data);
+  }
+  const status = error?.response?.status;
+  const data = error?.response?.data;
+  if (status === 404) return true;
+  if (status >= 500 && typeof data !== 'object') return true;
+  return !status;
+};
+
 export const isCustomerAuthFailure = (payload, status) => {
   if (status === 401) return true;
   if (!payload || payload.success !== false) return false;

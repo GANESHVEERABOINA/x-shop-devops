@@ -9,39 +9,7 @@ import cartRouter from './routes/cartRoute.js';
 import orderRouter from './routes/orderRoute.js';
 import adminRouter from './routes/adminRoute.js';
 import couponRouter from './routes/couponRoute.js';
-import { cleanString, parseAllowedOrigins } from './utils/security.js';
-
-const isOriginPermitted = (req) => {
-  const origin = cleanString(req.headers?.origin);
-  if (!origin) return false;
-
-  const cleanOrigin = origin.replace(/\/+$/, '');
-  const configured = parseAllowedOrigins();
-  if (configured.length > 0) {
-    return configured.includes(cleanOrigin);
-  }
-
-  // Fallback when FRONTEND_URL is omitted: allow exact same-host requests (shared ingress/proxy)
-  // and local development ports in non-production environments, avoiding credentialed wildcard '*'.
-  const forwardedHost = cleanString(req.headers?.['x-forwarded-host']).split(',')[0].trim();
-  const reqHost = forwardedHost || cleanString(req.headers?.host);
-  try {
-    const parsed = new URL(cleanOrigin);
-    if (reqHost && parsed.host === reqHost) {
-      return true;
-    }
-    if (
-      process.env.NODE_ENV !== 'production' &&
-      (parsed.hostname === 'localhost' || parsed.hostname === '127.0.0.1')
-    ) {
-      return true;
-    }
-  } catch {
-    return false;
-  }
-
-  return false;
-};
+import { cleanString, isOriginPermitted } from './utils/security.js';
 
 export const createApp = ({
   checkDatabaseReady = () => mongoose.connection.readyState === 1,
@@ -60,7 +28,7 @@ export const createApp = ({
 
   app.use(
     cors((req, callback) => {
-      const allowed = isOriginPermitted(req);
+      const allowed = isOriginPermitted(cleanString(req.headers?.origin), req);
       callback(null, allowed ? { origin: true, credentials: true } : { origin: false });
     })
   );

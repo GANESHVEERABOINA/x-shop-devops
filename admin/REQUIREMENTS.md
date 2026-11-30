@@ -88,7 +88,7 @@ See [`admin/.env.example`](./.env.example). All `VITE_*` variables are public bu
 
 | Variable Name | Purpose | Required | Sensitivity | Phase | Safe Example Value | Default Value | Missing Behavior |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `VITE_BACKEND_URL` | Backend API base URL (`""` for same-origin `/api/*`) | Optional | Public | Build-time | `""` or `https://api.example.com` | `http://localhost:4000` on `:5174`, `""` otherwise | Uses relative `/api/*` |
+| `VITE_BACKEND_URL` | Backend API base URL (`""` or unset auto-detects) | Optional | Public | Build-time | `""` or `https://api.example.com` | Unset (auto-detect) | Tries same-origin `/api/*` first (Ingress/Vite proxy), then auto-switches to `<protocol>//<hostname>:4000` in standalone Docker/VM setups |
 | `VITE_FRONTEND_URL` | Optional separate storefront URL for health display | Optional | Public | Build-time | `https://shop.example.com` | Unset | Checks same-origin `/` |
 | `VITE_SUPPORT_EMAIL` | Admin login help contact address | Optional | Public | Build-time | `support@xshop.com` | `support@xshop.com` | Uses `support@xshop.com` |
 | `XSHOP_API_PROXY_TARGET` | Dev Vite `/api` proxy target | Optional | Internal dev | Dev server | `http://127.0.0.1:4000` | `http://127.0.0.1:4000` | Proxies `/api` to `127.0.0.1:4000` |
@@ -117,9 +117,9 @@ Consumes `/api/user/admin`, `/api/admin/{me,health,list,add,update-role,remove,e
 
 ## 9. Verification
 
-Final post-Phase-5 checks (2026-11-29):
+Final verification checks (2026-11-30):
 1. `cd admin && npm ls --all`: **Passed** (`0` peer errors).
 2. `cd admin && npm audit` & `npm audit --omit=dev`: **`0` vulnerabilities**.
 3. `cd admin && npm run lint`: **Passed** (`0` errors, `0` warnings).
-4. `cd admin && npm run build`: **Passed** (`101` modules in `3.18s`, `572K` dist output, zero Vite warnings).
-5. **Playwright + `axe-core` (`task-1219`, Chrome `158.0.8127.88` on local mock `dist/`):** `0` overflows across `320`–`2560px`, all admin assertions passed, `0` `axe-core` violations across `12` admin views, lab FCP `644 ms`. Live SaaS backends and Safari/Firefox/Edge remain untested.
+4. `cd admin && npm run build`: **Passed** (`101` modules in `3.75s`, zero Vite warnings).
+5. **Playwright + `axe-core` (`task-1638` & standalone `/admin/` SPA auto-connect test, Chrome `158.0.8127.88`):** `0` overflows across `320`–`2560px`, all admin assertions passed, standalone unproxied `/admin/` SPA auto-discovered `:4000` and signed in cleanly, `0` `axe-core` violations across `12` admin views, lab FCP `536 ms`. Live SaaS backends and Safari/Firefox/Edge remain untested.

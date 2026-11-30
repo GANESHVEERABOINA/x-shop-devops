@@ -16,7 +16,7 @@ const Login = () => {
 
   const location = useLocation();
   const redirectPath = location.state?.from || '/';
-  const { token, setToken, navigate, backendUrl } = useContext(ShopContext);
+  const { token, setToken, navigate, resolveBackendUrl } = useContext(ShopContext);
 
   useDocumentTitle(currentState === 'Login' ? 'Sign In' : 'Create Account');
 
@@ -31,9 +31,10 @@ const Login = () => {
     if (submitting) return;
     setSubmitting(true);
     try {
+      const activeBackendUrl = await resolveBackendUrl();
       if (currentState === 'Sign Up') {
         const response = await axios.post(
-          `${backendUrl}/api/user/register`,
+          `${activeBackendUrl}/api/user/register`,
           { name, email, password },
           { timeout: 12000 }
         );
@@ -46,7 +47,7 @@ const Login = () => {
         }
       } else {
         const response = await axios.post(
-          `${backendUrl}/api/user/login`,
+          `${activeBackendUrl}/api/user/login`,
           { email, password },
           { timeout: 12000 }
         );

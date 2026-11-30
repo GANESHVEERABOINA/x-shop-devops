@@ -6,7 +6,7 @@ import { toast } from 'react-toastify';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 
 const Verify = () => {
-  const { navigate, token, setCartItems, backendUrl } = useContext(ShopContext);
+  const { navigate, token, setCartItems, backendUrl, backendReady } = useContext(ShopContext);
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState('verifying');
 
@@ -17,6 +17,7 @@ const Verify = () => {
   const sessionId = searchParams.get('session_id');
 
   const verifyPayment = useCallback(async () => {
+    if (!backendReady) return;
     const activeToken = token || localStorage.getItem('token');
     if (!activeToken || !orderId) {
       setStatus('error');
@@ -43,7 +44,7 @@ const Verify = () => {
       setStatus('error');
       toast.error('Unable to verify payment right now.');
     }
-  }, [backendUrl, navigate, orderId, sessionId, setCartItems, success, token]);
+  }, [backendReady, backendUrl, navigate, orderId, sessionId, setCartItems, success, token]);
 
   useEffect(() => {
     verifyPayment();

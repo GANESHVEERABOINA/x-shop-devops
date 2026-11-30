@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
 import { createApp } from '../app.js';
+import { isOriginPermitted } from '../utils/security.js';
 import userModel from '../models/userModel.js';
 import adminModel from '../models/adminModel.js';
 import productModel from '../models/productModel.js';
@@ -88,6 +89,40 @@ describe('X-SHOP Backend Security, Auth, RBAC, and Order Integrity Suite', () =>
     assert.equal(allowedRes.status, 200);
     assert.equal(allowedRes.headers.get('access-control-allow-origin'), 'https://shop.xshop.example');
     assert.equal(allowedRes.headers.get('access-control-allow-credentials'), 'true');
+  });
+
+  it('auto-permits cross-port loopback and same-host Docker origins in production when FRONTEND_URL is unset while rejecting external sites', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'production';
+    delete process.env.FRONTEND_URL;
+    mock.method(productModel, 'find', async () => []);
+
+    try {
+      const dockerLocalRes = await fetch(`${baseUrl}/api/product/list`, {
+        headers: { Origin: 'http://localhost:8000' },
+      });
+      assert.equal(dockerLocalRes.status, 200);
+      assert.equal(dockerLocalRes.headers.get('access-control-allow-origin'), 'http://localhost:8000');
+
+      const sameHostnameRes = await fetch(`${baseUrl}/api/product/list`, {
+        headers: { 'X-Forwarded-Host': '13.201.44.10:4000', Origin: 'http://13.201.44.10:8000' },
+      });
+      assert.equal(sameHostnameRes.status, 200);
+      assert.equal(sameHostnameRes.headers.get('access-control-allow-origin'), 'http://13.201.44.10:8000');
+
+      assert.equal(
+        isOriginPermitted('http://13.201.44.10:8000', { headers: { host: '13.201.44.10:4000' } }),
+        true
+      );
+
+      const externalRes = await fetch(`${baseUrl}/api/product/list`, {
+        headers: { 'X-Forwarded-Host': '13.201.44.10:4000', Origin: 'https://evil.example' },
+      });
+      assert.equal(externalRes.headers.get('access-control-allow-origin'), null);
+    } finally {
+      if (prevNodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = prevNodeEnv;
+    }
   });
 
   it('rejects NoSQL operator injection and returns identical 401 messages on customer login', async () => {
