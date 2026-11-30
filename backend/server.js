@@ -4,19 +4,10 @@ import connectDB from './config/mongodb.js';
 import connectCloudinary from './config/cloudinary.js';
 import { createApp } from './app.js';
 
-const REQUIRED_BOOT_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'];
-
-const validateStartupConfig = () => {
-  const missing = REQUIRED_BOOT_ENV.filter(
-    (key) => typeof process.env[key] !== 'string' || !process.env[key].trim()
-  );
-  if (missing.length > 0) {
-    throw new Error(`Missing required environment variable(s): ${missing.join(', ')}`);
-  }
-};
+import { getPort, validateStartupConfig } from './config/env.js';
 
 const app = createApp();
-const port = Number(process.env.PORT) || 4000;
+const port = getPort();
 
 let httpServer = null;
 let shuttingDown = false;
