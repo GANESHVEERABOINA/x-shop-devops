@@ -28,6 +28,7 @@ describe('X-SHOP Backend Security, Auth, RBAC, and Order Integrity Suite', () =>
     delete process.env.RAZORPAY_KEY_ID;
     delete process.env.RAZORPAY_KEY_SECRET;
     delete process.env.FRONTEND_URL;
+    delete process.env.CORS_ALLOWED_ORIGINS;
 
     const app = createApp({
       checkDatabaseReady: () => dbReady,
@@ -53,6 +54,7 @@ describe('X-SHOP Backend Security, Auth, RBAC, and Order Integrity Suite', () =>
     mock.restoreAll();
     dbReady = true;
     delete process.env.FRONTEND_URL;
+    delete process.env.CORS_ALLOWED_ORIGINS;
   });
 
   it('declares wishlist persistence path on userModel schema', () => {
@@ -95,6 +97,7 @@ describe('X-SHOP Backend Security, Auth, RBAC, and Order Integrity Suite', () =>
     const prevNodeEnv = process.env.NODE_ENV;
     process.env.NODE_ENV = 'production';
     delete process.env.FRONTEND_URL;
+    delete process.env.CORS_ALLOWED_ORIGINS;
     mock.method(productModel, 'find', async () => []);
 
     try {

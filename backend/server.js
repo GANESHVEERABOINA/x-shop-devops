@@ -48,14 +48,21 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 
 const start = async () => {
   try {
-    validateStartupConfig();
+    try {
+      validateStartupConfig();
+    } catch (configError) {
+      console.error('Invalid runtime configuration:', configError.message);
+      process.exit(1);
+      return;
+    }
     await connectDB();
     await connectCloudinary();
     httpServer = app.listen(port, '0.0.0.0', () => {
       console.log(`Server started on PORT: ${port}`);
     });
   } catch (error) {
-    console.error('Backend startup failed:', error?.message || 'Unexpected error');
+    // Avoid printing connection strings or credentials from dependency errors.
+    console.error('Backend startup failed:', error?.name || 'Error');
     process.exit(1);
   }
 };

@@ -5,6 +5,7 @@ import { getPublicConfig, getAllowedOrigins, getDatabaseName, validateStartupCon
 test('runtime configuration is explicit and public values exclude credentials', () => {
   const saved = { ...process.env };
   try {
+    for (const key of ['STRIPE_SECRET_KEY', 'RAZORPAY_KEY_ID', 'RAZORPAY_KEY_SECRET', 'CLOUDINARY_NAME', 'CLOUDINARY_API_KEY', 'CLOUDINARY_SECRET_KEY']) delete process.env[key];
     Object.assign(process.env, {
       MONGODB_URI: 'mongodb://example.invalid/test', JWT_SECRET: 'test-only',
       ADMIN_EMAIL: 'admin@example.invalid', ADMIN_PASSWORD: 'test-only',
@@ -16,6 +17,10 @@ test('runtime configuration is explicit and public values exclude credentials', 
     assert.equal(getPublicConfig().supportEmail, 'support@example.invalid');
     assert.deepEqual(Object.keys(getPublicConfig()).sort(), ['supportEmail', 'supportPhone', 'supportPhoneHref']);
     validateStartupConfig();
+    process.env.STRIPE_SECRET_KEY = 'test-only';
+    delete process.env.PUBLIC_APP_URL;
+    assert.throws(validateStartupConfig, /PUBLIC_APP_URL/);
+    process.env.PUBLIC_APP_URL = 'https://shop.example.invalid';
     process.env.PORT = 'invalid';
     assert.throws(validateStartupConfig, /Invalid PORT/);
   } finally {

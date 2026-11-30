@@ -318,10 +318,10 @@ const ShopContextProvider = ({ children }) => {
         if (!mountedRef.current || currentReqId !== requestIdRef.current) {
           return false;
         }
-        if (import.meta.env.DEV && lastError) {
+        if (lastError) {
           console.error(
             '[X·SHOP] Catalog fetch failed:',
-            lastError?.response?.status || lastError?.code || lastError?.message
+            lastError?.response?.status || lastError?.code || 'invalid catalog response'
           );
         }
 
