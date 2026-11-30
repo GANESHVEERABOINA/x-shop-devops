@@ -1,4 +1,3 @@
-import { getAllowedOrigins, getPublicAppUrl } from '../config/env.js';
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import mongoose from 'mongoose';
@@ -44,7 +43,14 @@ export const getJwtSecret = () => {
 export const signAuthToken = (payload, expiresIn = '7d') =>
   jwt.sign(payload, getJwtSecret(), { expiresIn });
 
-export const parseAllowedOrigins = getAllowedOrigins;
+export const parseAllowedOrigins = () => {
+  const raw = process.env.FRONTEND_URL;
+  if (!raw || typeof raw !== 'string') return [];
+  return raw
+    .split(',')
+    .map((item) => item.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+};
 
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
@@ -98,10 +104,28 @@ export const isOriginPermitted = (rawOrigin, req) => {
   return false;
 };
 
-export const resolveSafeRedirectOrigin = () => {
-  const origin = getPublicAppUrl();
-  if (!origin) throw new Error('PUBLIC_APP_URL is required for payment redirects');
-  return origin;
+export const resolveSafeRedirectOrigin = (req) => {
+  const configured = parseAllowedOrigins();
+  const rawOrigin = cleanString(req.headers?.origin).replace(/\/+$/, '');
+
+  if (configured.length > 0) {
+    if (rawOrigin && configured.includes(rawOrigin)) {
+      return rawOrigin;
+    }
+    return configured[0];
+  }
+
+  const reqHost = getRequestHost(req);
+  const proto = cleanString(req.headers?.['x-forwarded-proto']).split(',')[0].trim() || 'http';
+
+  if (rawOrigin && isOriginPermitted(rawOrigin, req)) {
+    return rawOrigin;
+  }
+
+  if (reqHost) {
+    return `${proto}://${reqHost}`;
+  }
+  return 'http://localhost:5173';
 };
 
 export const sanitizeAddress = (raw) => {

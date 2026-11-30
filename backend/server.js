@@ -4,10 +4,19 @@ import connectDB from './config/mongodb.js';
 import connectCloudinary from './config/cloudinary.js';
 import { createApp } from './app.js';
 
-import { getPort, validateStartupConfig } from './config/env.js';
+const REQUIRED_BOOT_ENV = ['MONGODB_URI', 'JWT_SECRET', 'ADMIN_EMAIL', 'ADMIN_PASSWORD'];
+
+const validateStartupConfig = () => {
+  const missing = REQUIRED_BOOT_ENV.filter(
+    (key) => typeof process.env[key] !== 'string' || !process.env[key].trim()
+  );
+  if (missing.length > 0) {
+    throw new Error(`Missing required environment variable(s): ${missing.join(', ')}`);
+  }
+};
 
 const app = createApp();
-const port = getPort();
+const port = Number(process.env.PORT) || 4000;
 
 let httpServer = null;
 let shuttingDown = false;
@@ -48,21 +57,14 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 
 const start = async () => {
   try {
-    try {
-      validateStartupConfig();
-    } catch (configError) {
-      console.error('Invalid runtime configuration:', configError.message);
-      process.exit(1);
-      return;
-    }
+    validateStartupConfig();
     await connectDB();
     await connectCloudinary();
     httpServer = app.listen(port, '0.0.0.0', () => {
       console.log(`Server started on PORT: ${port}`);
     });
   } catch (error) {
-    // Avoid printing connection strings or credentials from dependency errors.
-    console.error('Backend startup failed:', error?.name || 'Error');
+    console.error('Backend startup failed:', error?.message || 'Unexpected error');
     process.exit(1);
   }
 };

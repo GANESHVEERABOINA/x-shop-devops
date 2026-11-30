@@ -8,9 +8,9 @@ export const siteConfig = {
   // final order subtotals, coupon discounts, and totals remain server-authoritative.
   standardDeliveryFee: 10,
   contact: {
-    phone: '+91 (40) 555-0132',
-    phoneHref: 'tel:+91405550132',
-    email: 'support@xshop.com',
+    phone: import.meta.env.VITE_SUPPORT_PHONE || '+91 (40) 555-0132',
+    phoneHref: import.meta.env.VITE_SUPPORT_PHONE_HREF || 'tel:+91405550132',
+    email: import.meta.env.VITE_SUPPORT_EMAIL || 'support@xshop.com',
     shortHours: 'Mon–Sat, 9 AM – 7 PM IST',
     hours: 'Monday to Saturday, 9:00 AM – 7:00 PM IST',
     cityLine: 'HITEC City, Hyderabad 500081, India',
@@ -26,21 +26,31 @@ export const siteConfig = {
   ],
 };
 
-// Public configuration is served by the backend at runtime, never baked into the bundle.
-export const loadPublicConfig = async () => {
-  try {
-    const response = await fetch('/api/config/public', { signal: AbortSignal.timeout(4000), cache: 'no-store' });
-    if (!response.ok) return;
-    const payload = await response.json();
-    if (!payload?.success) return;
-    const { supportEmail, supportPhone, supportPhoneHref } = payload.config || {};
-    if (typeof supportEmail === 'string' && supportEmail) siteConfig.contact.email = supportEmail;
-    if (typeof supportPhone === 'string' && supportPhone) siteConfig.contact.phone = supportPhone;
-    if (typeof supportPhoneHref === 'string' && supportPhoneHref.startsWith('tel:')) siteConfig.contact.phoneHref = supportPhoneHref;
-  } catch {
-    // The storefront remains usable with product defaults if config is temporarily unavailable.
-    console.warn('[X-SHOP] Public configuration unavailable');
+export const normalizeBackendUrl = (raw) => {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim().replace(/\/+$/, '');
+  return trimmed === '/api' ? '' : trimmed;
+};
+
+export const getInitialBackendUrl = () => normalizeBackendUrl(import.meta.env.VITE_BACKEND_URL);
+
+export const getFallbackBackendUrl = () => {
+  if (typeof window === 'undefined') return '';
+  const { protocol, hostname, port } = window.location;
+  if (!hostname || port === '4000') return '';
+  const cleanProto = protocol === 'https:' ? 'https:' : 'http:';
+  return `${cleanProto}//${hostname}:4000`;
+};
+
+export const isUnroutedApiResult = (response, error) => {
+  if (response) {
+    return !response.data || typeof response.data !== 'object' || !('success' in response.data);
   }
+  const status = error?.response?.status;
+  const data = error?.response?.data;
+  if (status === 404) return true;
+  if (status >= 500 && typeof data !== 'object') return true;
+  return !status;
 };
 
 export const isCustomerAuthFailure = (payload, status) => {

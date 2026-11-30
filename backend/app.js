@@ -1,5 +1,4 @@
 import express from 'express';
-import { getPublicConfig } from './config/env.js';
 import cors from 'cors';
 import helmet from 'helmet';
 import rateLimit from 'express-rate-limit';
@@ -55,10 +54,6 @@ export const createApp = ({
     app.use('/api/user/admin', authLimiter);
     app.use('/api/coupon/validate', couponLimiter);
   }
-
-  app.get('/api/config/public', (_req, res) => {
-    res.set('Cache-Control', 'no-store').json({ success: true, config: getPublicConfig() });
-  });
 
   app.use('/api/user', userRouter);
   app.use('/api/product', productRouter);

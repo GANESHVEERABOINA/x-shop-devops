@@ -228,18 +228,14 @@ const PlaceOrder = () => {
     return Object.keys(errors).length === 0;
   };
 
-  const initRazorpayPayment = async (order, activeToken, keyId) => {
-    if (!keyId) {
-      toast.error('Razorpay checkout is unavailable');
-      return;
-    }
+  const initRazorpayPayment = async (order, activeToken) => {
     const loaded = await loadRazorpayScript();
     if (!loaded || !window.Razorpay) {
       toast.error('Razorpay checkout script is unavailable');
       return;
     }
     const options = {
-      key: keyId,
+      key: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
       amount: order.amount,
       currency: order.currency,
       name: 'X·SHOP',
@@ -354,7 +350,7 @@ const PlaceOrder = () => {
           timeout: 15000,
         });
         if (responseRazorpay.data.success && responseRazorpay.data.order) {
-          await initRazorpayPayment(responseRazorpay.data.order, activeToken, responseRazorpay.data.keyId);
+          await initRazorpayPayment(responseRazorpay.data.order, activeToken);
         } else {
           toast.error(responseRazorpay.data.message || 'Razorpay checkout unavailable');
         }

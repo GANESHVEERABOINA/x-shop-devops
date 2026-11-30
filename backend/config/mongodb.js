@@ -1,5 +1,4 @@
 import mongoose from "mongoose";
-import { getDatabaseName } from "./env.js";
 
 const connectDB = async () => {
 
@@ -8,7 +7,7 @@ const connectDB = async () => {
     })
 
     await mongoose.connect(process.env.MONGODB_URI, {
-        dbName: getDatabaseName()
+        dbName: "xshop"
     })
 
 }

@@ -308,7 +308,7 @@ const placeOrderStripe = async (req, res) => {
       quantity: 1,
     });
 
-    const redirectOrigin = resolveSafeRedirectOrigin();
+    const redirectOrigin = resolveSafeRedirectOrigin(req);
     const session = await stripe.checkout.sessions.create({
       success_url: `${redirectOrigin}/verify?success=true&orderId=${newOrder._id}&session_id={CHECKOUT_SESSION_ID}`,
       cancel_url: `${redirectOrigin}/verify?success=false&orderId=${newOrder._id}`,
@@ -469,7 +469,7 @@ const placeOrderRazorpay = async (req, res) => {
     newOrder.razorpayOrderId = rzOrder.id;
     await newOrder.save();
 
-    return res.json({ success: true, order: rzOrder, keyId: process.env.RAZORPAY_KEY_ID });
+    return res.json({ success: true, order: rzOrder });
   } catch (err) {
     if (createdOrderId) {
       await orderModel.findByIdAndDelete(createdOrderId).catch(() => {});

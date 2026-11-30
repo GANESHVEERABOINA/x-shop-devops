@@ -7,7 +7,7 @@ import Login from './components/Login';
 import Dashboard from './pages/Dashboard';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { currency, isAuthFailureResponse } from './utils/config';
+import { currency, ensureBackendUrl, getBackendUrl, isAuthFailureResponse } from './utils/config';
 
 const Orders = lazy(() => import('./pages/Orders'));
 const List = lazy(() => import('./pages/List'));
@@ -53,6 +53,7 @@ const playOrderTingSound = () => {
 
 const App = () => {
   const [token, setToken] = useState(() => localStorage.getItem('adminToken') || '');
+  const [backendReady, setBackendReady] = useState(() => Boolean(getBackendUrl()));
   const [adminProfile, setAdminProfile] = useState(null);
   const [orders, setOrders] = useState([]);
   const [products, setProducts] = useState([]);
@@ -116,7 +117,7 @@ const App = () => {
       fetchAbortRef.current = controller;
 
       try {
-        const activeBase = '';
+        const activeBase = await ensureBackendUrl();
         if (controller.signal.aborted) return;
 
         const [profileRes, orderRes, prodRes] = await Promise.allSettled([
@@ -228,8 +229,19 @@ const App = () => {
   );
 
   useEffect(() => {
+    let active = true;
+    ensureBackendUrl().finally(() => {
+      if (active) setBackendReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (token) {
       localStorage.setItem('adminToken', token);
+      if (!backendReady) return undefined;
       setDataLoading(true);
       refreshStoreData(false);
 
@@ -253,7 +265,7 @@ const App = () => {
       knownOrderIdsRef.current = null;
       setDataLoading(false);
     }
-  }, [token, refreshStoreData]);
+  }, [token, backendReady, refreshStoreData]);
 
   const activePendingOrders = orders.filter(
     (o) => o.status !== 'Delivered' && o.status !== 'Cancelled'
@@ -273,7 +285,13 @@ const App = () => {
         />
       </div>
 
-      {token === '' ? (
+      {!backendReady ? (
+        <main id="admin-main-content" className="min-h-screen flex items-center justify-center p-6">
+          <div className="admin-card p-8 text-xs text-[var(--text-secondary)]">
+            Connecting to operations API...
+          </div>
+        </main>
+      ) : token === '' ? (
         <main id="admin-main-content">
           <Login setToken={setToken} />
         </main>

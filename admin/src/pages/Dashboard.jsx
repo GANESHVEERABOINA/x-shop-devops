@@ -18,10 +18,15 @@ import {
   getPreviousPeriodOrders,
 } from '../utils/metrics';
 
-const getStorefrontHealthTarget = () => ({
-  url: `${window.location.origin}/`,
-  sameOrigin: true,
-});
+const getStorefrontHealthTarget = () => {
+  if (import.meta.env.VITE_FRONTEND_URL) {
+    return { url: import.meta.env.VITE_FRONTEND_URL, sameOrigin: false };
+  }
+  if (window.location.hostname === 'localhost' && window.location.port === '5174') {
+    return { url: 'http://localhost:5173', sameOrigin: false };
+  }
+  return { url: `${window.location.origin}/`, sameOrigin: true };
+};
 
 const StatusPill = ({ status }) => {
   const map = {
