@@ -4,10 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { ShopContext } from './shopContext';
 import {
-  getFallbackBackendUrl,
-  getInitialBackendUrl,
   isCustomerAuthFailure,
-  isUnroutedApiResult,
   siteConfig,
 } from '../config/siteConfig';
 
@@ -50,11 +47,9 @@ const ShopContextProvider = ({ children }) => {
   const currency = siteConfig.currency;
   const delivery_fee = siteConfig.standardDeliveryFee;
 
-  const initialConfiguredUrl = getInitialBackendUrl();
-  const [backendUrl, setBackendUrl] = useState(initialConfiguredUrl);
-  const [backendReady, setBackendReady] = useState(() => Boolean(initialConfiguredUrl));
-  const backendUrlRef = useRef(initialConfiguredUrl);
-  const discoveryPromiseRef = useRef(null);
+  // The deployment gateway owns /api routing. Keep the context contract stable.
+  const backendUrl = '';
+  const backendReady = true;
 
   const [search, setSearch] = useState('');
   const [showSearch, setShowSearch] = useState(false);
@@ -222,56 +217,7 @@ const ShopContextProvider = ({ children }) => {
     return totalAmount;
   }, [cartItems, products]);
 
-  const resolveBackendUrl = useCallback(async () => {
-    const active = backendUrlRef.current;
-    if (backendReady) return active;
-    if (discoveryPromiseRef.current) return discoveryPromiseRef.current;
-
-    const task = (async () => {
-      try {
-        const res = await axios.get(`${active}/api/product/list`, {
-          timeout: 4000,
-          validateStatus: (s) => s < 600,
-        });
-        if (!isUnroutedApiResult(res, null)) {
-          if (mountedRef.current) setBackendReady(true);
-          return active;
-        }
-      } catch (err) {
-        if (!isUnroutedApiResult(null, err)) {
-          if (mountedRef.current) setBackendReady(true);
-          return active;
-        }
-      }
-
-      const fallback = getFallbackBackendUrl();
-      if (fallback && fallback !== active) {
-        try {
-          const fallbackRes = await axios.get(`${fallback}/api/product/list`, {
-            timeout: 4000,
-            validateStatus: (s) => s < 600,
-          });
-          if (!isUnroutedApiResult(fallbackRes, null)) {
-            backendUrlRef.current = fallback;
-            if (mountedRef.current) {
-              setBackendUrl(fallback);
-              setBackendReady(true);
-            }
-            return fallback;
-          }
-        } catch {
-          // Leave backendUrlRef at "" so retries can still re-probe fallback later
-        }
-      }
-      if (mountedRef.current) setBackendReady(true);
-      return backendUrlRef.current;
-    })().finally(() => {
-      discoveryPromiseRef.current = null;
-    });
-
-    discoveryPromiseRef.current = task;
-    return task;
-  }, [backendReady]);
+  const resolveBackendUrl = useCallback(async () => '', []);
 
   const fetchCatalog = useCallback(
     async ({ manualRetry = false, force = false } = {}) => {
@@ -301,7 +247,7 @@ const ShopContextProvider = ({ children }) => {
 
       const run = (async () => {
         let lastError = null;
-        let activeBase = backendUrlRef.current;
+        const activeBase = '';
 
         for (let attempt = 0; attempt <= MAX_CATALOG_RETRIES; attempt++) {
           if (!mountedRef.current || controller.signal.aborted || currentReqId !== requestIdRef.current) {
@@ -334,40 +280,7 @@ const ShopContextProvider = ({ children }) => {
               setProducts(reversed);
               setProductsError('');
               setCatalogStatus(reversed.length === 0 ? 'empty' : 'success');
-              setBackendReady(true);
               return true;
-            }
-
-            // If same-origin served Nginx HTML / non-API payload, auto-switch to backend :4000
-            if (attempt === 0 && !getInitialBackendUrl() && activeBase === '' && isUnroutedApiResult(response, null)) {
-              const fallback = getFallbackBackendUrl();
-              if (fallback) {
-                try {
-                  const fallbackRes = await axios.get(`${fallback}/api/product/list`, {
-                    timeout: CATALOG_TIMEOUT_MS,
-                    signal: controller.signal,
-                  });
-                  if (!mountedRef.current || currentReqId !== requestIdRef.current) {
-                    return false;
-                  }
-                  if (fallbackRes.data?.success && Array.isArray(fallbackRes.data.products)) {
-                    backendUrlRef.current = fallback;
-                    setBackendUrl(fallback);
-                    setBackendReady(true);
-                    const reversed = [...fallbackRes.data.products].reverse();
-                    setProducts(reversed);
-                    setProductsError('');
-                    setCatalogStatus(reversed.length === 0 ? 'empty' : 'success');
-                    return true;
-                  }
-                } catch (fallbackErr) {
-                  if (fallbackErr?.name === 'CanceledError' || controller.signal.aborted) {
-                    return false;
-                  }
-                  lastError = fallbackErr;
-                  break;
-                }
-              }
             }
 
             // Valid HTTP response with application-level failure
@@ -388,36 +301,6 @@ const ShopContextProvider = ({ children }) => {
               return false;
             }
 
-            // If same-origin /api hit 404 or Vite proxy refused, immediately try :4000 fallback
-            if (attempt === 0 && !getInitialBackendUrl() && activeBase === '' && isUnroutedApiResult(null, err)) {
-              const fallback = getFallbackBackendUrl();
-              if (fallback) {
-                try {
-                  const fallbackRes = await axios.get(`${fallback}/api/product/list`, {
-                    timeout: CATALOG_TIMEOUT_MS,
-                    signal: controller.signal,
-                  });
-                  if (!mountedRef.current || currentReqId !== requestIdRef.current) {
-                    return false;
-                  }
-                  if (fallbackRes.data?.success && Array.isArray(fallbackRes.data.products)) {
-                    backendUrlRef.current = fallback;
-                    setBackendUrl(fallback);
-                    setBackendReady(true);
-                    const reversed = [...fallbackRes.data.products].reverse();
-                    setProducts(reversed);
-                    setProductsError('');
-                    setCatalogStatus(reversed.length === 0 ? 'empty' : 'success');
-                    return true;
-                  }
-                } catch (fallbackErr) {
-                  if (fallbackErr?.name === 'CanceledError' || controller.signal.aborted) {
-                    return false;
-                  }
-                }
-              }
-            }
-
             lastError = err;
             if (attempt < MAX_CATALOG_RETRIES && isTransientError(err)) {
               if (import.meta.env.DEV) {
@@ -435,8 +318,6 @@ const ShopContextProvider = ({ children }) => {
         if (!mountedRef.current || currentReqId !== requestIdRef.current) {
           return false;
         }
-
-        setBackendReady(true);
         if (import.meta.env.DEV && lastError) {
           console.error(
             '[X·SHOP] Catalog fetch failed:',
