@@ -2,13 +2,13 @@ appName: frontend
 replicaCount: 8
 
 image:
-  repository: ganeshveeraboina/x-shop-three-tire-app
-  tag: frontend-v6
+  repository: ganeshveeraboina/x-shop
+  tag: frontend-v0.0
 
 service:
   type: NodePort
   port: 80
-  targetPort: 80
+  targetPort: 8080
 
 env:
   backendUrl: "/api/"

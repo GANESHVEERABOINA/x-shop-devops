@@ -100,7 +100,7 @@ See sanitized [`backend/.env.example`](./.env.example).
 | `CLOUDINARY_NAME` | Cloudinary cloud name | Optional unless uploading products | Operational | Runtime | `example-cloud` | None | `addProduct` upload fails (`500`) |
 | `CLOUDINARY_API_KEY` | Cloudinary API key | Optional unless uploading products | **Sensitive** | Runtime | `<cloudinary-api-key>` | None | `addProduct` upload fails (`500`) |
 | `CLOUDINARY_SECRET_KEY` | Cloudinary API secret | Optional unless uploading products | **Sensitive** | Runtime | `<cloudinary-secret-key>` | None | `addProduct` upload fails (`500`) |
-| `STRIPE_SECRET_KEY` | Stripe server API secret | Optional unless Stripe enabled | **Sensitive** | Runtime | `sk_test_placeholder` | None | `/stripe` & `/verifyStripe` return `503` cleanly |
+| `STRIPE_SECRET_KEY` | Stripe server API secret | Optional unless Stripe enabled | **Sensitive** | Runtime | `REPLACE_ME` | None | `/stripe` & `/verifyStripe` return `503` cleanly |
 | `RAZORPAY_KEY_ID` | Razorpay key ID | Optional unless Razorpay enabled | Operational | Runtime | `rzp_test_placeholder` | None | `/razorpay` & `/verifyRazorpay` return `503` cleanly |
 | `RAZORPAY_KEY_SECRET` | Razorpay key secret (order API + HMAC verify) | Optional unless Razorpay enabled | **Sensitive** | Runtime | `<razorpay-secret>` | None | `/razorpay` & `/verifyRazorpay` return `503` cleanly |
 

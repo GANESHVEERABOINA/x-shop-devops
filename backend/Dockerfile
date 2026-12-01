@@ -1,16 +1,36 @@
 
+# Stage 1: Install production dependencies
 FROM node:22-alpine AS build
+
 WORKDIR /app
+
 COPY package*.json ./
+
 RUN npm ci --omit=dev
 
+
+# Stage 2: Production runtime
 FROM node:22-alpine AS runtime
+
 WORKDIR /app
+
 USER root
-RUN apk update && apk upgrade --no-cache
+
+# Patch OS packages and remove unnecessary npm
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm \
+              /usr/local/bin/npm \
+              /usr/local/bin/npx
+
 ENV NODE_ENV=production
+
 COPY --from=build --chown=101:101 /app/node_modules ./node_modules
+
 COPY --chown=101:101 . .
+
 USER 101:101
+
 EXPOSE 4000
+
 CMD ["node", "server.js"]
+

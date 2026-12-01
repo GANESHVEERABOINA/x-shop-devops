@@ -2,8 +2,8 @@ appName: backend
 replicaCount: 8
 
 image:
-  repository: ganeshveeraboina/x-shop-three-tire-app
-  tag: backend-v6
+  repository: ganeshveeraboina/x-shop
+  tag: backend-v0.0
 
 service:
   type: ClusterIP

@@ -11,8 +11,8 @@ pipeline {
         SONAR_PROJECT_KEY = 'x-shop'
         SONAR_TOKEN       = credentials('sonar_globle_token')
 
-        APP_NAME          = 'x-shop-three-tire-app'
-        IMAGE_VERSION     = 'v6'
+        APP_NAME          = 'x-shop'
+        IMAGE_VERSION     = 'v0.0'
 
         DOCKER_USERNAME   = 'ganeshveeraboina'
         DOCKER_CREDS      = credentials('Docker_Login')
@@ -137,9 +137,9 @@ pipeline {
         stage('Scan Docker Image') {
             steps {
                 sh """
-                    trivy image --exit-code 0 ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_VERSION}  > backend_image.txt  || true
-                    trivy image --exit-code 0 ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_VERSION} > frontend_image.txt || true
-                    trivy image --exit-code 0 ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_VERSION}    > admin_image.txt    || true
+                    trivy image --scanners vuln,secret --image-config-scanners secret --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_VERSION}
+                    trivy image --scanners vuln,secret --image-config-scanners secret --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_VERSION}
+                    trivy image --scanners vuln,secret --image-config-scanners secret --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_VERSION}
                 """
             }
         }
