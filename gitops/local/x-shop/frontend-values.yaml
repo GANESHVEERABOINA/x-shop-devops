@@ -1,0 +1,17 @@
+containers:
+  containerPort: 8080
+  imagePullPolicy: Always
+  name: frontend
+  repository: ganeshveeraboina/x-shop
+  tag: frontend-v0.0
+env:
+  VITE_BACKEND_URL: /api
+labels:
+  app: frontend
+name: frontend
+replicaCount: 2
+service:
+  name: frontend-svc
+  port: 80
+  targetPort: 8080
+  type: NodePort
