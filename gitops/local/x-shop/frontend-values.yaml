@@ -9,7 +9,7 @@ env:
 labels:
   app: frontend
 name: frontend
-replicaCount: 2
+replicaCount: 4
 service:
   name: frontend-svc
   port: 80
