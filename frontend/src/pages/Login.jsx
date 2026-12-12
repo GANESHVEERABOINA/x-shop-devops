@@ -85,7 +85,7 @@ const Login = () => {
         <div className="hidden lg:block lg:col-span-6 bg-[#F1EDE5] overflow-hidden">
           <img
             src={editorialAssets.women}
-            alt="X·SHOP Ready-to-Wear"
+            alt="X-SHOP Ready-to-Wear"
             width="747"
             height="1000"
             className="w-full h-full object-cover object-top max-h-[620px]"
@@ -95,7 +95,7 @@ const Login = () => {
         <div className="lg:col-span-6 p-7 sm:p-12 flex flex-col justify-center space-y-7">
           <div className="space-y-2">
             <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
-              X·SHOP Account
+              X-SHOP Account
             </p>
             <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827]">
               {currentState === 'Login' ? 'Sign In' : 'Create Account'}
@@ -182,7 +182,7 @@ const Login = () => {
 
           <div className="pt-4 border-t border-[#DED6CB] flex items-center justify-between text-xs">
             <span className="text-[#5B6472]">
-              {currentState === 'Login' ? 'New to X·SHOP?' : 'Already have an account?'}
+              {currentState === 'Login' ? 'New to X-SHOP?' : 'Already have an account?'}
             </span>
             <button
               type="button"

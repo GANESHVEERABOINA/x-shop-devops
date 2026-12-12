@@ -1,3 +1,4 @@
+import ControlIcon from './ControlIcon';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -43,14 +44,9 @@ const OrderSuccessModal = ({ isOpen, onClose, orderId, demo = false }) => {
           aria-label="Close confirmation"
           className="absolute top-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5B6472] hover:text-[#111827] cursor-pointer"
         >
-          ✕
+          <ControlIcon />
         </button>
 
-        <div className="w-12 h-12 mx-auto bg-[#111827] text-white flex items-center justify-center">
-          <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
-            <path strokeLinecap="square" d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
 
         <div className="space-y-2">
           <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">

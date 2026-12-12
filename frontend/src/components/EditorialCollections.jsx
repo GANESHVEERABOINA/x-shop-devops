@@ -87,7 +87,7 @@ const EditorialCollections = () => {
                   <p className="text-xs text-[#5B6472]">{edit.desc}</p>
                 </div>
                 <span className="text-xs font-medium tracking-[0.14em] uppercase text-[#111827] shrink-0">
-                  View →
+                  View
                 </span>
               </Link>
             ))}

@@ -20,7 +20,7 @@ const Contact = () => {
         <div className="lg:col-span-5 bg-[#F1EDE5] overflow-hidden">
           <img
             src={editorialAssets.contact}
-            alt="X·SHOP Client Assistance Team"
+            alt="X-SHOP Client Assistance Team"
             width="387"
             height="516"
             className="w-full aspect-[3/4] object-cover object-top max-h-[500px]"

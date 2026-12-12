@@ -1,3 +1,4 @@
+import ControlIcon from './ControlIcon';
 import Modal from './Modal';
 import { NavLink, useNavigate } from 'react-router-dom';
 
@@ -123,7 +124,7 @@ const Sidebar = ({
               {!compact && (
                 <div className="min-w-0">
                   <p className="text-base font-bold tracking-tight text-[var(--text-primary)] truncate">
-                    X·SHOP
+                    X-SHOP
                   </p>
                   <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-secondary)]">
                     Admin Console
@@ -139,7 +140,7 @@ const Sidebar = ({
                 aria-label="Close navigation menu"
                 className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--text-primary)] cursor-pointer"
               >
-                ✕
+                <ControlIcon />
               </button>
             ) : (
               <button

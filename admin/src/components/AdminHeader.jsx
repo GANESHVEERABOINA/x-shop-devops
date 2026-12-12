@@ -132,10 +132,11 @@ const AdminHeader = ({
             }}
             placeholder="Search orders, products, pages..."
             aria-label="Global admin search"
+            aria-keyshortcuts="Control+K Meta+K"
             className="w-full bg-transparent outline-none text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
           />
           <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)]">
-            ⌘K
+            Ctrl or Cmd + K
           </kbd>
         </div>
 
@@ -377,7 +378,7 @@ const AdminHeader = ({
             onClick={() => navigate('/add')}
             className="min-h-[40px] px-2.5 sm:px-3.5 admin-btn-primary text-xs font-medium cursor-pointer whitespace-nowrap"
           >
-            + Add <span className="sr-only sm:not-sr-only">Product</span>
+            Add <span className="sr-only sm:not-sr-only">Product</span>
           </button>
         )}
       </div>

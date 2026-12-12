@@ -95,7 +95,7 @@ const Add = ({ token, adminProfile, onProductAdded }) => {
       }
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Add] Upload failed:', error?.response?.status || error?.message);
+        console.warn('[X-SHOP Add] Upload failed:', error?.response?.status || error?.message);
       }
       toast.error(
         getSafeAdminErrorMessage(
@@ -125,7 +125,7 @@ const Add = ({ token, adminProfile, onProductAdded }) => {
       <div>
         <h2 className="admin-page-title">Add Product</h2>
         <p className="text-xs text-[var(--text-secondary)]">
-          Upload product photography and publish to the X·SHOP catalog
+          Upload product photography and publish to the X-SHOP catalog
         </p>
       </div>
 

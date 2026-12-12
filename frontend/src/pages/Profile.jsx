@@ -104,7 +104,7 @@ const Profile = () => {
           <div className="border border-[#DED6CB] bg-[#F1EDE5] p-6 space-y-2">
             <p className="text-[11px] uppercase tracking-[0.16em] text-[#5B6472]">Member</p>
             <h2 className="font-serif text-2xl font-medium text-[#111827]">
-              {userData?.name || 'X·SHOP Member'}
+              {userData?.name || 'X-SHOP Member'}
             </h2>
             {userData?.email && <p className="text-xs text-[#5B6472]">{userData.email}</p>}
           </div>
@@ -115,21 +115,21 @@ const Profile = () => {
               className="flex items-center justify-between px-5 py-4 text-[#111827] hover:bg-[#F1EDE5]"
             >
               <span>Order History</span>
-              <span>→</span>
+
             </Link>
             <Link
               to="/wishlist"
               className="flex items-center justify-between px-5 py-4 text-[#111827] hover:bg-[#F1EDE5]"
             >
               <span>Saved Wishlist</span>
-              <span>→</span>
+
             </Link>
             <Link
               to="/cart"
               className="flex items-center justify-between px-5 py-4 text-[#111827] hover:bg-[#F1EDE5]"
             >
               <span>Shopping Bag</span>
-              <span>→</span>
+
             </Link>
             <button
               type="button"
@@ -137,7 +137,7 @@ const Profile = () => {
               className="w-full flex items-center justify-between px-5 py-4 text-[#991B1B] hover:bg-[#F1EDE5] cursor-pointer text-left"
             >
               <span>Sign Out</span>
-              <span>→</span>
+
             </button>
           </nav>
         </div>
@@ -158,7 +158,7 @@ const Profile = () => {
               onClick={() => setShowAddForm((prev) => !prev)}
               className="min-h-[42px] px-5 bg-[#111827] hover:bg-[#303744] text-white text-xs font-medium uppercase tracking-[0.12em] cursor-pointer self-start sm:self-auto"
             >
-              {showAddForm ? 'Cancel' : '+ Add Address'}
+              {showAddForm ? 'Cancel' : 'Add address'}
             </button>
           </div>
 

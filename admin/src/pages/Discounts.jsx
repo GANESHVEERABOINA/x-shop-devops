@@ -1,3 +1,4 @@
+import ControlIcon from '../components/ControlIcon';
 import Modal from '../components/Modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
@@ -47,7 +48,7 @@ const Discounts = ({ token, adminProfile }) => {
     } catch (err) {
       if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Discounts] Fetch failed:', err?.response?.status || err?.message);
+        console.warn('[X-SHOP Discounts] Fetch failed:', err?.response?.status || err?.message);
       }
       setLoadFailed(true);
     } finally {
@@ -315,7 +316,7 @@ const Discounts = ({ token, adminProfile }) => {
                 aria-label="Close modal"
                 className="w-8 h-8 admin-btn-secondary flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <ControlIcon />
               </button>
             </div>
 

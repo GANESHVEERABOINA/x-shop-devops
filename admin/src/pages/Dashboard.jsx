@@ -191,7 +191,7 @@ const Dashboard = ({
           return null;
         }
         if (import.meta.env.DEV) {
-          console.warn('[X·SHOP Health] Check error:', err?.response?.status || err?.message);
+          console.warn('[X-SHOP Health] Check error:', err?.response?.status || err?.message);
         }
         return {
           backend: { status: 'offline', latency: null, note: 'Store operations service is unreachable' },
@@ -494,7 +494,7 @@ const Dashboard = ({
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {allTimeKpis.pendingConfirmationCount}
               </p>
-              <p className="text-[11px] text-[var(--text-accent)] font-medium">Review orders →</p>
+              <p className="text-[11px] text-[var(--text-accent)] font-medium">Review orders</p>
             </button>
 
             <button
@@ -506,7 +506,7 @@ const Dashboard = ({
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {allTimeKpis.unfulfilledCount}
               </p>
-              <p className="text-[11px] text-[var(--text-accent)] font-medium">Manage fulfillment →</p>
+              <p className="text-[11px] text-[var(--text-accent)] font-medium">Manage fulfillment</p>
             </button>
 
             <button
@@ -518,7 +518,7 @@ const Dashboard = ({
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {allTimeKpis.unpaidOnlineOrders.length}
               </p>
-              <p className="text-[11px] text-[var(--text-accent)] font-medium">Inspect status →</p>
+              <p className="text-[11px] text-[var(--text-accent)] font-medium">Inspect status</p>
             </button>
 
             <button
@@ -530,7 +530,7 @@ const Dashboard = ({
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
                 {allTimeKpis.soldOutCount}
               </p>
-              <p className="text-[11px] text-[var(--text-accent)] font-medium">Manage catalog →</p>
+              <p className="text-[11px] text-[var(--text-accent)] font-medium">Manage catalog</p>
             </button>
           </div>
         </div>
@@ -589,7 +589,7 @@ const Dashboard = ({
               onClick={() => navigate('/analytics')}
               className="text-xs font-medium text-[var(--text-accent)] hover:underline cursor-pointer"
             >
-              Full Analytics →
+              Full Analytics
             </button>
           </div>
 
@@ -878,7 +878,7 @@ const Dashboard = ({
               onClick={() => navigate('/orders')}
               className="text-xs font-medium text-[var(--text-accent)] hover:underline cursor-pointer"
             >
-              View all →
+              View all
             </button>
           </div>
 
@@ -954,7 +954,7 @@ const Dashboard = ({
               onClick={() => navigate('/list')}
               className="text-xs font-medium text-[var(--text-accent)] hover:underline cursor-pointer"
             >
-              Catalog →
+              Catalog
             </button>
           </div>
 

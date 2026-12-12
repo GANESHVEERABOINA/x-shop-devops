@@ -12,22 +12,20 @@ export default function CategoryShowcase() {
     <section aria-labelledby="categories-heading" className="store-departments max-w-store mx-auto px-4 sm:px-6 lg:px-10">
       <div className="store-section-head">
         <div>
-          <p className="store-kicker"><span aria-hidden="true" />The departments</p>
+          <p className="store-kicker">The departments</p>
           <h2 id="categories-heading">Find your fit.</h2>
         </div>
         <Link to="/collection" className="store-text-link">View all clothing</Link>
       </div>
       <div className="department-grid">
-        {departments.map(({ name, asset, alt, detail }, index) => (
+        {departments.map(({ name, asset, alt, detail }) => (
           <Link to={`/collection?category=${name}`} key={name} className="department-card group">
             <div className="department-image"><img src={editorialAssets[asset]} alt={alt} width="654" height="598" loading="lazy" decoding="async" /></div>
             <div className="department-copy">
               <div>
-                <p className="department-number" aria-hidden="true">0{index + 1}</p>
                 <h3>{name}</h3>
                 <p>{detail}</p>
               </div>
-              <span className="department-arrow" aria-hidden="true">↗</span>
             </div>
           </Link>
         ))}

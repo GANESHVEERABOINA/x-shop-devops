@@ -93,7 +93,7 @@ const Footer = () => {
             <ul className="space-y-2 text-xs text-[#5B6472]">
               <li>
                 <Link to="/about" onClick={scrollTop} className="hover:text-[#111827]">
-                  About X·SHOP
+                  About X-SHOP
                 </Link>
               </li>
               <li>{siteConfig.contact.phone}</li>

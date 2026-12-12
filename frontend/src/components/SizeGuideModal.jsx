@@ -1,3 +1,4 @@
+import ControlIcon from './ControlIcon';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useRef } from 'react';
 
@@ -51,7 +52,7 @@ const SizeGuideModal = ({ isOpen, onClose }) => {
             aria-label="Close size guide"
             className="min-w-[44px] min-h-[44px] flex items-center justify-center border border-[#DED6CB] text-[#111827] hover:border-[#111827] transition-colors cursor-pointer"
           >
-            ✕
+            <ControlIcon />
           </button>
         </div>
 

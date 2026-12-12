@@ -62,7 +62,7 @@ const Login = ({ setToken }) => {
       if (!mountedRef.current || controller.signal.aborted) return;
 
       if (response.data?.success && response.data.token) {
-        toast.success('Signed in to X·SHOP Admin');
+        toast.success('Signed in to X-SHOP Admin');
         setToken(response.data.token);
       } else {
         // Unified message avoids exposing whether an email account exists
@@ -90,7 +90,7 @@ const Login = ({ setToken }) => {
       }
 
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Admin Auth] Sign-in unsuccessful, status:', status || error?.code || 'network');
+        console.warn('[X-SHOP Admin Auth] Sign-in unsuccessful, status:', status || error?.code || 'network');
       }
     } finally {
       if (mountedRef.current && abortRef.current === controller) {
@@ -103,13 +103,13 @@ const Login = ({ setToken }) => {
   return (
     <div className="admin-login min-h-screen w-full grid lg:grid-cols-2 bg-[var(--app-bg)]">
       <div className="admin-login-brand hidden lg:flex p-12 xl:p-20 flex-col justify-between text-white">
-        <div className="flex items-center gap-3 font-bold tracking-[0.18em]"><span className="brand-tile">X</span> X·SHOP</div>
+        <div className="flex items-center gap-3 font-bold tracking-[0.18em]"><span className="brand-tile">X</span> X-SHOP</div>
         <div className="max-w-lg">
           <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200 mb-4">Retail operations</p>
           <p className="text-4xl xl:text-6xl font-semibold tracking-tight leading-[1.08]">The store behind the storefront.</p>
           <p className="mt-5 text-base text-slate-300 leading-relaxed">Manage your catalog, fulfillment and operations in one workspace.</p>
         </div>
-        <span className="text-xs text-slate-400">X·SHOP Administration</span>
+        <span className="text-xs text-slate-400">X-SHOP Administration</span>
       </div>
       <div className="flex items-center justify-center px-5 py-10 sm:p-12">
       <div className="w-full max-w-[440px] admin-card p-7 sm:p-9 space-y-6">
@@ -120,7 +120,7 @@ const Login = ({ setToken }) => {
             </div>
             <div>
               <p className="text-sm font-semibold tracking-tight text-[var(--text-primary)]">
-                X·SHOP Operations
+                X-SHOP Operations
               </p>
               <p className="text-xs text-[var(--text-secondary)]">Store Administration</p>
             </div>

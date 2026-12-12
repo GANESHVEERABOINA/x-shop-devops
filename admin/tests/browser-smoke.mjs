@@ -23,6 +23,9 @@ const expense = { _id: 'e'.repeat(24), category: 'Hosting', amount: 100, note: '
 const screenshots = process.env.XS_ADMIN_SCREENSHOTS;
 const apiMutations = [];
 const errors = [];
+const noDecorativeGlyphs = async (page) => {
+  assert.doesNotMatch((await page.locator('body').innerText()).replaceAll('©',''), /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u20E3→↗✕⌘]/u);
+};
 async function setup(role, width, token = true) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.on('pageerror', (error) => errors.push(error.message));
@@ -63,6 +66,7 @@ try {
     for (const [path, heading] of routes) {
       await page.goto(new URL(path, startUrl).href);
       await page.getByRole('heading', { level: 2, name: heading, exact: true }).waitFor();
+      await noDecorativeGlyphs(page);
       const sizes = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       assert.ok(sizes[0] <= sizes[1] + 1, `Horizontal page overflow at ${width}px on /${path}: ${sizes}`);
       if (path === '' && [390, 1440].includes(width) && screenshots) {

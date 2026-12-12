@@ -1,3 +1,4 @@
+import ControlIcon from '../components/ControlIcon';
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { useSearchParams } from 'react-router-dom';
@@ -60,7 +61,7 @@ const Orders = ({ token, adminProfile, orders = [], dataLoading, ordersError = f
       }
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Orders] Status update error:', error?.response?.status || error?.message);
+        console.warn('[X-SHOP Orders] Status update error:', error?.response?.status || error?.message);
       }
       toast.error(getSafeAdminErrorMessage(error, 'Unable to update order status right now.'));
     } finally {
@@ -478,7 +479,7 @@ const Orders = ({ token, adminProfile, orders = [], dataLoading, ordersError = f
                 aria-label="Close order details"
                 className="min-w-[38px] min-h-[38px] admin-btn-secondary flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <ControlIcon />
               </button>
             </div>
 

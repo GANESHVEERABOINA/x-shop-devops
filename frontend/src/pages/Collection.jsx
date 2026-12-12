@@ -1,3 +1,4 @@
+import ControlIcon from '../components/ControlIcon';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ShopContext } from '../context/shopContext';
@@ -395,9 +396,10 @@ const Collection = () => {
               key={`cat-${c}`}
               type="button"
               onClick={() => toggleCategory(c)}
+              aria-label={`Remove category filter: ${c}`}
               className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] hover:border-[#111827] cursor-pointer"
             >
-              {c} ✕
+              {c} <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
           ))}
           {selectedSubCategories.map((s) => (
@@ -405,18 +407,20 @@ const Collection = () => {
               key={`sub-${s}`}
               type="button"
               onClick={() => toggleSubCategory(s)}
+              aria-label={`Remove garment filter: ${s}`}
               className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] hover:border-[#111827] cursor-pointer"
             >
-              {s} ✕
+              {s} <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
           ))}
           {inStockOnly && (
             <button
               type="button"
               onClick={() => setInStockOnly(false)}
+              aria-label="Remove in-stock filter"
               className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] cursor-pointer"
             >
-              In Stock Only ✕
+              In Stock Only <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
           )}
           {(minPrice !== '' || maxPrice !== '') && (
@@ -426,9 +430,10 @@ const Collection = () => {
                 setMinPrice('');
                 setMaxPrice('');
               }}
+              aria-label="Remove price filter"
               className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] cursor-pointer tabular-nums"
             >
-              Price: {minPrice || '0'}–{maxPrice || '∞'} ✕
+              {maxPrice === '' ? `Price from ${formatPrice(minPrice)}` : `Price: ${formatPrice(minPrice)} to ${formatPrice(maxPrice)}`} <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
           )}
           <button
@@ -565,7 +570,7 @@ const Collection = () => {
                 aria-label="Close filters"
                 className="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <ControlIcon />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">{filterPanelContent}</div>

@@ -1,3 +1,4 @@
+import ControlIcon from '../components/ControlIcon';
 import Modal from '../components/Modal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
@@ -52,7 +53,7 @@ const Finances = ({ token, orders = [], adminProfile, dataLoading, ordersError }
     } catch (err) {
       if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Finances] Load failed:', err?.response?.status || err?.message);
+        console.warn('[X-SHOP Finances] Load failed:', err?.response?.status || err?.message);
       }
       setLoadFailed(true);
     } finally {
@@ -440,7 +441,7 @@ const Finances = ({ token, orders = [], adminProfile, dataLoading, ordersError }
                 aria-label="Close modal"
                 className="w-8 h-8 admin-btn-secondary flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <ControlIcon />
               </button>
             </div>
 

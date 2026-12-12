@@ -1,3 +1,4 @@
+import ControlIcon from '../components/ControlIcon';
 import Modal from '../components/Modal';
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
@@ -194,7 +195,7 @@ const List = ({
           onClick={() => navigate('/add')}
           className="min-h-[38px] px-4 admin-btn-primary text-xs font-medium cursor-pointer self-start sm:self-auto"
         >
-          + Add Product
+          Add product
         </button>
       </div>
 
@@ -545,7 +546,7 @@ const List = ({
                 aria-label="Close modal"
                 className="w-8 h-8 admin-btn-secondary flex items-center justify-center cursor-pointer"
               >
-                ✕
+                <ControlIcon />
               </button>
             </div>
 
@@ -613,7 +614,7 @@ const List = ({
                     onClick={addCustomSize}
                     className="px-3 admin-btn-secondary text-xs font-medium cursor-pointer"
                   >
-                    + Add
+                    Add size
                   </button>
                 </div>
               </div>

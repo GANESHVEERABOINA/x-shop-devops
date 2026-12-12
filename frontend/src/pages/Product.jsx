@@ -1,3 +1,4 @@
+import ControlIcon from '../components/ControlIcon';
 import { useContext, useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { ShopContext } from '../context/shopContext';
@@ -414,7 +415,7 @@ const Product = () => {
               aria-label="Close zoomed image"
               className="self-end mb-3 min-w-[44px] min-h-[44px] border border-[#DED6CB] bg-white text-[#111827] flex items-center justify-center cursor-pointer"
             >
-              ✕
+              <ControlIcon />
             </button>
             <img
               src={activeImg}

@@ -251,7 +251,7 @@ const PlaceOrder = () => {
       key: import.meta.env.VITE_RAZORPAY_KEY_ID || '',
       amount: order.amount,
       currency: order.currency,
-      name: 'X·SHOP',
+      name: 'X-SHOP',
       description: 'Order Payment',
       order_id: order.id,
       receipt: order.receipt,
@@ -481,7 +481,7 @@ const PlaceOrder = () => {
                   }}
                   className="text-xs font-medium uppercase tracking-[0.12em] text-[#111827] underline underline-offset-4 cursor-pointer py-1"
                 >
-                  {useNewAddress ? 'Use Saved Address' : '+ Enter Different Address'}
+                  {useNewAddress ? 'Use Saved Address' : 'Enter a different address'}
                 </button>
               </div>
 

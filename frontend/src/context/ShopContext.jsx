@@ -431,7 +431,7 @@ const ShopContextProvider = ({ children }) => {
             if (attempt < MAX_CATALOG_RETRIES && isTransientError(err)) {
               if (import.meta.env.DEV) {
                 console.warn(
-                  `[X·SHOP] Catalog fetch retry ${attempt + 1}/${MAX_CATALOG_RETRIES}:`,
+                  `[X-SHOP] Catalog fetch retry ${attempt + 1}/${MAX_CATALOG_RETRIES}:`,
                   err?.response?.status || err?.code || err?.message
                 );
               }
@@ -448,7 +448,7 @@ const ShopContextProvider = ({ children }) => {
         setBackendReady(true);
         if (lastError) {
           console.error(
-            '[X·SHOP] Catalog fetch failed:',
+            '[X-SHOP] Catalog fetch failed:',
             lastError?.response?.status || lastError?.code || 'Invalid catalog response'
           );
         }
@@ -595,7 +595,7 @@ const ShopContextProvider = ({ children }) => {
         return;
       }
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP] Wishlist toggle error:', err?.response?.status || err?.message);
+        console.warn('[X-SHOP] Wishlist toggle error:', err?.response?.status || err?.message);
       }
       toast.error('Unable to update wishlist right now');
     }

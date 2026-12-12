@@ -28,7 +28,7 @@ const About = () => {
           Maison
         </p>
         <h1 className="font-serif text-4xl sm:text-5xl font-medium text-[#111827]">
-          About X·SHOP
+          About X-SHOP
         </h1>
       </div>
 
@@ -36,7 +36,7 @@ const About = () => {
         <div className="lg:col-span-6 bg-[#F1EDE5] overflow-hidden">
           <img
             src={editorialAssets.atelier}
-            alt="X·SHOP studio workspace featuring tailored outerwear and folded knitwear"
+            alt="X-SHOP studio workspace featuring tailored outerwear and folded knitwear"
             width="1120"
             height="836"
             className="w-full aspect-[4/3] object-cover"
@@ -51,7 +51,7 @@ const About = () => {
             Understated wardrobe essentials built around clarity.
           </h2>
           <p className="text-sm text-[#5B6472] leading-relaxed">
-            X·SHOP brings together clean contemporary apparel and an unhurried digital shopping
+            X-SHOP brings together clean contemporary apparel and an unhurried digital shopping
             experience—removing noise so every garment, silhouette, and fit detail stands clearly on its own.
           </p>
           <p className="text-sm text-[#5B6472] leading-relaxed">

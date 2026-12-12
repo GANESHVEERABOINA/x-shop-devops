@@ -47,7 +47,7 @@ const Search = () => {
           Catalog Search
         </p>
         <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827]">
-          Search X·SHOP
+          Search X-SHOP
         </h1>
 
         <form onSubmit={handleSubmit} className="flex items-center gap-3 pt-2">

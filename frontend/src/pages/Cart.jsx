@@ -1,3 +1,4 @@
+import ControlIcon from '../components/ControlIcon';
 import { useContext, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { ShopContext } from '../context/shopContext';
@@ -130,7 +131,7 @@ const Cart = () => {
                         aria-label={`Decrease quantity of ${product.name}`}
                         className="w-10 h-10 flex items-center justify-center text-sm text-[#111827] hover:bg-[#F1EDE5] cursor-pointer"
                       >
-                        −
+                        <ControlIcon name="minus" />
                       </button>
                       <span className="w-10 text-center text-xs font-medium tabular-nums">
                         {quantity}
@@ -141,7 +142,7 @@ const Cart = () => {
                         aria-label={`Increase quantity of ${product.name}`}
                         className="w-10 h-10 flex items-center justify-center text-sm text-[#111827] hover:bg-[#F1EDE5] cursor-pointer"
                       >
-                        +
+                        <ControlIcon name="plus" />
                       </button>
                     </div>
 

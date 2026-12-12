@@ -98,9 +98,9 @@ const App = () => {
     }
   }, [darkMode]);
 
-  const pageTitle = ROUTE_TITLES[location.pathname] || 'X·SHOP Admin';
+  const pageTitle = ROUTE_TITLES[location.pathname] || 'X-SHOP Admin';
   useEffect(() => {
-    document.title = `${pageTitle} — X·SHOP Admin`;
+    document.title = `${pageTitle} — X-SHOP Admin`;
   }, [pageTitle]);
 
   const fetchAbortRef = useRef(null);
@@ -224,7 +224,7 @@ const App = () => {
           setProductsError(true);
         }
         if (err?.code !== 'ERR_CANCELED' && err?.name !== 'CanceledError' && import.meta.env.DEV) {
-          console.warn('[X·SHOP Admin] Data refresh error:', err?.message);
+          console.warn('[X-SHOP Admin] Data refresh error:', err?.message);
         }
       } finally {
         if (!controller.signal.aborted) {

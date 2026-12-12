@@ -1,6 +1,6 @@
 // Verified public storefront configuration (never store secrets or credentials here).
 export const siteConfig = {
-  storeName: 'X·SHOP',
+  storeName: 'X-SHOP',
   tagline:
     'Contemporary ready-to-wear clothing designed with architectural clarity, natural proportions, and straightforward online ordering across India.',
   currency: '₹',

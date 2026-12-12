@@ -85,6 +85,7 @@ const signInAdmin = async (page, origin, email='admin@example.test') => {
         await page.goto(app + route);
         await page.getByRole('heading', {level:1}).first().waitFor();
         await noOverflow(page, `${route} @ ${width}`);
+        assert.doesNotMatch((await page.locator('body').innerText()).replaceAll('©',''), /[\p{Extended_Pictographic}\u{1F1E6}-\u{1F1FF}\u20E3→↗✕⌘]/u);
         if (route === '/') {
           const hero = page.locator('.campaign-picture img');
           await hero.evaluate(img => img.decode());

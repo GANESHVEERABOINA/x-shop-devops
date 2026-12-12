@@ -2,6 +2,6 @@ import { useEffect } from 'react';
 
 export const useDocumentTitle = (title) => {
   useEffect(() => {
-    document.title = title ? `${title} — X·SHOP` : 'X·SHOP — Contemporary Luxury Fashion';
+    document.title = title ? `${title} — X-SHOP` : 'X-SHOP — Contemporary Luxury Fashion';
   }, [title]);
 };

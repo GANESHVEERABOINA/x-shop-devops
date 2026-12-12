@@ -1,3 +1,4 @@
+import ControlIcon from './ControlIcon';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useContext, useMemo, useRef } from 'react';
 import { ShopContext } from '../context/shopContext';
@@ -84,7 +85,7 @@ const CartDrawer = () => {
             aria-label="Close shopping bag"
             className="min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center text-[#111827] hover:text-[#111827] cursor-pointer"
           >
-            ✕
+            <ControlIcon />
           </button>
         </div>
 
@@ -156,7 +157,7 @@ const CartDrawer = () => {
                             aria-label={`Decrease quantity of ${product.name}`}
                             className="w-9 h-9 flex items-center justify-center text-sm text-[#111827] hover:bg-[#F1EDE5] cursor-pointer"
                           >
-                            −
+                            <ControlIcon name="minus" />
                           </button>
                           <span className="w-8 text-center text-xs font-medium tabular-nums">
                             {quantity}
@@ -167,7 +168,7 @@ const CartDrawer = () => {
                             aria-label={`Increase quantity of ${product.name}`}
                             className="w-9 h-9 flex items-center justify-center text-sm text-[#111827] hover:bg-[#F1EDE5] cursor-pointer"
                           >
-                            +
+                            <ControlIcon name="plus" />
                           </button>
                         </div>
                         <p className="text-xs font-medium text-[#111827] tabular-nums">

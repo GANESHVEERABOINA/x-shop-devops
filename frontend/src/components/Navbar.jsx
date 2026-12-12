@@ -1,3 +1,4 @@
+import ControlIcon from './ControlIcon';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import { ShopContext } from '../context/shopContext';
@@ -219,11 +220,11 @@ const Navbar = () => {
               setActiveMega(null);
               window.scrollTo(0, 0);
             }}
-            aria-label="X·SHOP Home"
+            aria-label="X-SHOP Home"
             className="inline-flex flex-col items-center group py-1"
           >
             <span className="store-brand text-[23px] sm:text-[28px] leading-none">
-              X<span>·</span>SHOP
+              X-SHOP
             </span>
           </Link>
         </div>
@@ -475,7 +476,7 @@ const Navbar = () => {
                 aria-label="Close search"
                 className="min-w-[40px] min-h-[40px] flex items-center justify-center text-[#5B6472] hover:text-[#111827] cursor-pointer"
               >
-                ✕
+                <ControlIcon />
               </button>
             </form>
 
@@ -534,7 +535,7 @@ const Navbar = () => {
             <div>
               <div className="flex items-center justify-between px-5 h-16 border-b border-[#DED6CB]">
                 <span className="font-serif text-xl font-semibold tracking-[0.22em] text-[#111827]">
-                  X<span>·</span>SHOP
+                  X-SHOP
                 </span>
                 <button
                   type="button"
@@ -542,7 +543,7 @@ const Navbar = () => {
                   aria-label="Close navigation menu"
                   className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#111827] cursor-pointer"
                 >
-                  ✕
+                  <ControlIcon />
                 </button>
               </div>
 
@@ -586,7 +587,7 @@ const Navbar = () => {
                             aria-label={`Toggle ${item.label} submenu`}
                             className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5B6472] cursor-pointer"
                           >
-                            {expanded ? '−' : '+'}
+                            <ControlIcon name={expanded ? "minus" : "plus"} />
                           </button>
                         )}
                       </div>

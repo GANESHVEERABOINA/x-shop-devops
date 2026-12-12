@@ -103,7 +103,7 @@ const Team = ({ token, adminProfile }) => {
     } catch (error) {
       if (error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') return;
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Team] Fetch failed:', error?.response?.status || error?.message);
+        console.warn('[X-SHOP Team] Fetch failed:', error?.response?.status || error?.message);
       }
       setAdmins([]);
       setTeamError('Unable to load authorized administrators right now.');
@@ -142,7 +142,7 @@ const Team = ({ token, adminProfile }) => {
       }
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Team] Add admin failed:', error?.response?.status || error?.message);
+        console.warn('[X-SHOP Team] Add admin failed:', error?.response?.status || error?.message);
       }
       toast.error(
         getSafeAdminErrorMessage(error, 'Unable to add team member right now. Please try again.')
@@ -167,7 +167,7 @@ const Team = ({ token, adminProfile }) => {
       }
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Team] Role update failed:', error?.response?.status || error?.message);
+        console.warn('[X-SHOP Team] Role update failed:', error?.response?.status || error?.message);
       }
       toast.error(getSafeAdminErrorMessage(error, 'Unable to update role right now.'));
     }
@@ -191,7 +191,7 @@ const Team = ({ token, adminProfile }) => {
       }
     } catch (error) {
       if (import.meta.env.DEV) {
-        console.warn('[X·SHOP Team] Remove admin failed:', error?.response?.status || error?.message);
+        console.warn('[X-SHOP Team] Remove admin failed:', error?.response?.status || error?.message);
       }
       toast.error(getSafeAdminErrorMessage(error, 'Unable to revoke administrator right now.'));
     }

@@ -32,7 +32,7 @@ const Wishlist = () => {
             Sign in to view your wishlist
           </h2>
           <p className="text-xs text-[#5B6472]">
-            Save pieces across your browsing session by signing in to your X·SHOP account.
+            Save pieces across your browsing session by signing in to your X-SHOP account.
           </p>
           <Link
             to="/login"
