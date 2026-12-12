@@ -1,8 +1,10 @@
+import Modal from '../components/Modal';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { backendUrl, currency, formatCurrency, getSafeAdminErrorMessage } from '../utils/config';
 import { computeOrderShipping } from '../utils/metrics';
+import { canPerform } from '../utils/operations.mjs';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const EXPENSE_CATEGORIES = [
@@ -13,7 +15,9 @@ const EXPENSE_CATEGORIES = [
   'Other',
 ];
 
-const Finances = ({ token, orders = [] }) => {
+const Finances = ({ token, orders = [], adminProfile, dataLoading, ordersError }) => {
+  const canEdit = canPerform(adminProfile, 'finance');
+  const [loadFailed, setLoadFailed] = useState(false);
   const [expenses, setExpenses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState('summary');
@@ -28,6 +32,8 @@ const Finances = ({ token, orders = [] }) => {
 
   const fetchExpenses = useCallback(async () => {
     if (!token) return;
+    setLoading(true);
+    setLoadFailed(false);
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -41,14 +47,14 @@ const Finances = ({ token, orders = [] }) => {
       if (expRes.data.success) {
         setExpenses(expRes.data.expenses || []);
       } else {
-        toast.error('Unable to load recorded expenses right now.');
+        setLoadFailed(true);
       }
     } catch (err) {
       if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
       if (import.meta.env.DEV) {
         console.warn('[X·SHOP Finances] Load failed:', err?.response?.status || err?.message);
       }
-      toast.error('Unable to load recorded expenses right now.');
+      setLoadFailed(true);
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
@@ -96,8 +102,8 @@ const Finances = ({ token, orders = [] }) => {
     [expenses]
   );
 
-  // Explicitly labeled as Operating Cash Balance (Sales minus Recorded Expenses; excludes per-SKU COGS)
-  const netCashBalance = grossActiveSales - totalExpenses;
+  // Undelivered COD and other pending payments do not increase cash collected.
+  const netCashBalance = confirmedPaidTotal - totalExpenses;
 
   const groupedExpenses = useMemo(() => {
     const map = {};
@@ -116,6 +122,7 @@ const Finances = ({ token, orders = [] }) => {
 
   const addExpense = async (e) => {
     e.preventDefault();
+    if (!canEdit || saving) return;
     const amt = Number(expAmount);
     if (!amt || amt <= 0) return;
     setSaving(true);
@@ -142,7 +149,7 @@ const Finances = ({ token, orders = [] }) => {
   };
 
   const confirmDeleteExpense = async () => {
-    if (!deleteTarget) return;
+    if (!canEdit || !deleteTarget) return;
     const id = deleteTarget._id;
     setDeleteTarget(null);
     try {
@@ -166,7 +173,7 @@ const Finances = ({ token, orders = [] }) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Finances & Expenses</h2>
+          <h2 className="admin-page-title">Finances & Expenses</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Order payment collections and recorded business expense ledger
           </p>
@@ -174,6 +181,7 @@ const Finances = ({ token, orders = [] }) => {
 
         <button
           type="button"
+          disabled={!canEdit}
           onClick={() => setShowModal(true)}
           className="min-h-[38px] px-4 admin-btn-primary text-xs font-medium cursor-pointer self-start sm:self-auto"
         >
@@ -193,7 +201,7 @@ const Finances = ({ token, orders = [] }) => {
             onClick={() => setTab(t.key)}
             className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               tab === t.key
-                ? 'border-[#14243D] text-[var(--text-primary)] font-semibold'
+                ? 'border-[var(--navy)] text-[var(--text-primary)] font-semibold'
                 : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -207,6 +215,14 @@ const Finances = ({ token, orders = [] }) => {
         ))}
       </div>
 
+      {ordersError || loadFailed ? (
+        <div role="alert" className="admin-card p-5 space-y-2">
+          <p>Financial totals are unavailable until orders and expenses can be loaded.</p>
+          {loadFailed && <button type="button" onClick={fetchExpenses} className="admin-btn-secondary min-h-10 px-3 text-sm">Retry expenses</button>}
+        </div>
+      ) : dataLoading || loading ? (
+        <p role="status" className="admin-card p-5">Loading financial data…</p>
+      ) : <>
       {/* KPI Summary Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="admin-card p-5 space-y-1.5">
@@ -241,7 +257,7 @@ const Finances = ({ token, orders = [] }) => {
         </div>
 
         <div className="admin-card p-5 space-y-1.5">
-          <p className="text-xs text-[var(--text-secondary)]">Sales Less Expenses</p>
+          <p className="text-xs text-[var(--text-secondary)]">Cash Collected Less Expenses</p>
           <p
             className={`text-2xl font-semibold tabular-nums ${
               netCashBalance >= 0 ? 'text-[var(--text-primary)]' : 'text-[var(--text-error)]'
@@ -251,7 +267,7 @@ const Finances = ({ token, orders = [] }) => {
             {formatCurrency(Math.abs(netCashBalance))}
           </p>
           <p className="text-[11px] text-[var(--text-secondary)]">
-            Excludes unrecorded unit COGS
+            Confirmed payments only; not a profit calculation
           </p>
         </div>
       </div>
@@ -276,7 +292,7 @@ const Finances = ({ token, orders = [] }) => {
                 </span>
               </div>
               <div className="py-3 flex justify-between gap-4">
-                <span className="text-[var(--text-secondary)]">Shipping Collected</span>
+                <span className="text-[var(--text-secondary)]">Shipping Included in Active Orders</span>
                 <span className="font-medium text-[var(--text-primary)] tabular-nums">
                   {formatCurrency(shippingCollected)}
                 </span>
@@ -302,7 +318,7 @@ const Finances = ({ token, orders = [] }) => {
                 </div>
               ))}
               <div className="pt-4 flex justify-between gap-4 font-semibold">
-                <span>Sales Less Recorded Expenses</span>
+                <span>Cash Collected Less Recorded Expenses</span>
                 <span className={`tabular-nums ${netCashBalance < 0 ? 'text-[var(--text-error)]' : 'text-[var(--text-success)]'}`}>
                   {netCashBalance < 0 ? '−' : ''}
                   {formatCurrency(Math.abs(netCashBalance))}
@@ -341,7 +357,7 @@ const Finances = ({ token, orders = [] }) => {
                     <div className="w-full h-2 rounded-full bg-[var(--surface-subtle)] border border-[var(--border)] overflow-hidden">
                       <div
                         style={{ width: `${Math.max(4, g.pct)}%` }}
-                        className="h-full bg-[#14243D]"
+                        className="h-full bg-[var(--navy)]"
                       />
                     </div>
                   </div>
@@ -358,7 +374,7 @@ const Finances = ({ token, orders = [] }) => {
             </p>
           ) : expenses.length === 0 ? (
             <p className="py-10 text-center text-xs text-[var(--text-secondary)]">
-              No expenses recorded yet. Use Log Expense to record operational costs.
+              No expenses recorded yet.
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -392,6 +408,7 @@ const Finances = ({ token, orders = [] }) => {
                       <td className="py-3 px-4 text-right">
                         <button
                           type="button"
+                          disabled={!canEdit}
                           onClick={() => setDeleteTarget(exp)}
                           className="px-2.5 py-1 rounded-[6px] border border-[#B91C1C]/40 dark:border-[#F87171]/40 text-[var(--text-error)] text-[11px] font-medium cursor-pointer"
                         >
@@ -407,18 +424,13 @@ const Finances = ({ token, orders = [] }) => {
         </div>
       )}
 
+      </>}
+
       {showModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
-          onClick={() => setShowModal(false)}
-        >
+        <Modal label="Log business expense" onClose={() => !saving && setShowModal(false)} className="max-w-md">
           <form
-            role="dialog"
-            aria-modal="true"
-            aria-label="Log business expense"
-            onClick={(e) => e.stopPropagation()}
             onSubmit={addExpense}
-            className="admin-card p-6 max-w-md w-full space-y-4 shadow-xl"
+            className="p-6 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">Log Expense</h3>
@@ -497,7 +509,7 @@ const Finances = ({ token, orders = [] }) => {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
 
       <ConfirmDialog

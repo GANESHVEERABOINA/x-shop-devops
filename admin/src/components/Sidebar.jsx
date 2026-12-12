@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import Modal from './Modal';
 import { NavLink, useNavigate } from 'react-router-dom';
 
 const NAV_GROUPS = [
@@ -98,26 +98,17 @@ const Sidebar = ({
 }) => {
   const navigate = useNavigate();
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onCloseMobile?.();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [mobileOpen, onCloseMobile]);
-
   const renderSidebarBody = (isMobile = false) => {
     const compact = !isMobile && collapsed;
     return (
       <div
-        className={`h-full bg-[var(--surface)] border-r border-[var(--border)] flex flex-col justify-between transition-[width] duration-200 ${
+        className={`admin-sidebar-panel h-full flex flex-col justify-between overflow-y-auto transition-[width] duration-200 ${
           compact ? 'w-[72px]' : 'w-[244px]'
         }`}
       >
         <div>
           {/* Brand Row */}
-          <div className="h-16 px-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
+          <div className="h-20 px-4 border-b border-[var(--border)] flex items-center justify-between gap-2">
             <button
               type="button"
               onClick={() => {
@@ -126,12 +117,12 @@ const Sidebar = ({
               }}
               className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
             >
-              <div className="w-8 h-8 rounded-[6px] bg-[#14243D] text-white flex items-center justify-center font-semibold text-sm shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center font-semibold text-sm shrink-0">
                 X
               </div>
               {!compact && (
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold tracking-tight text-[var(--text-primary)] truncate">
+                  <p className="text-base font-bold tracking-tight text-[var(--text-primary)] truncate">
                     X·SHOP
                   </p>
                   <p className="text-[10px] font-medium uppercase tracking-[0.14em] text-[var(--text-secondary)]">
@@ -183,13 +174,14 @@ const Sidebar = ({
                       to={item.to}
                       end={item.end}
                       onClick={onCloseMobile}
+                      aria-label={item.label}
                       title={compact ? item.label : undefined}
                       className={({ isActive }) =>
                         `flex items-center ${
                           compact ? 'justify-center px-2' : 'justify-between px-2.5'
                         } min-h-[40px] rounded-[6px] text-[13px] font-medium ${
                           isActive
-                            ? 'bg-[#14243D] text-white'
+                            ? 'bg-[#4F46E5] text-white'
                             : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
                         }`
                       }
@@ -313,21 +305,9 @@ const Sidebar = ({
       </aside>
 
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div
-            onClick={onCloseMobile}
-            className="fixed inset-0 bg-black/40"
-            aria-hidden="true"
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Admin navigation"
-            className="relative z-10 h-full"
-          >
-            {renderSidebarBody(true)}
-          </div>
-        </div>
+        <Modal label="Admin navigation" onClose={onCloseMobile} className="admin-mobile-sidebar lg:hidden">
+          {renderSidebarBody(true)}
+        </Modal>
       )}
     </>
   );

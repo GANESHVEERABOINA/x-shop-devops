@@ -100,15 +100,15 @@ const Orders = () => {
   if (!token) {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <div className="border border-[#E5E5E5] bg-white p-8 sm:p-10 space-y-4">
-          <h1 className="font-serif text-3xl font-medium text-[#262626]">Sign In Required</h1>
-          <p className="text-xs text-[#666666]">
+        <div className="border border-[#DED6CB] bg-white p-8 sm:p-10 space-y-4">
+          <h1 className="font-serif text-3xl font-medium text-[#111827]">Sign In Required</h1>
+          <p className="text-xs text-[#5B6472]">
             Sign in to view your order history and track active dispatches.
           </p>
           <button
             type="button"
             onClick={() => navigate('/login', { state: { from: '/orders' } })}
-            className="min-h-[44px] px-7 bg-[#14243D] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer"
+            className="min-h-[44px] px-7 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer"
           >
             Sign In
           </button>
@@ -119,12 +119,12 @@ const Orders = () => {
 
   return (
     <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14 space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E5E5] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#DED6CB] pb-5">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#666666]">
+          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
             Account
           </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#262626] mt-1">
+          <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] mt-1">
             Order History
           </h1>
         </div>
@@ -132,7 +132,7 @@ const Orders = () => {
         <button
           type="button"
           onClick={loadOrders}
-          className="min-h-[42px] px-5 border border-[#E5E5E5] hover:border-[#14243D] text-xs font-medium uppercase tracking-[0.12em] text-[#262626] cursor-pointer self-start sm:self-auto"
+          className="min-h-[42px] px-5 border border-[#DED6CB] hover:border-[#111827] text-xs font-medium uppercase tracking-[0.12em] text-[#111827] cursor-pointer self-start sm:self-auto"
         >
           Refresh Status
         </button>
@@ -150,7 +150,7 @@ const Orders = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search by Order ID or garment name..."
-            className="w-full min-h-[44px] px-4 border border-[#E5E5E5] focus:border-[#14243D] outline-none text-xs text-[#262626]"
+            className="w-full min-h-[44px] px-4 border border-[#DED6CB] focus:border-[#111827] outline-none text-xs text-[#111827]"
           />
         </div>
 
@@ -162,7 +162,7 @@ const Orders = () => {
             id="order-status-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 border border-[#E5E5E5] bg-white text-xs text-[#262626] outline-none focus:border-[#14243D] cursor-pointer"
+            className="w-full min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-xs text-[#111827] outline-none focus:border-[#111827] cursor-pointer"
           >
             <option value="all">All Statuses</option>
             <option value="active">In Progress</option>
@@ -179,7 +179,7 @@ const Orders = () => {
             id="order-time-filter"
             value={timeFilter}
             onChange={(e) => setTimeFilter(e.target.value)}
-            className="w-full min-h-[44px] px-3.5 border border-[#E5E5E5] bg-white text-xs text-[#262626] outline-none focus:border-[#14243D] cursor-pointer"
+            className="w-full min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-xs text-[#111827] outline-none focus:border-[#111827] cursor-pointer"
           >
             <option value="all">All Time</option>
             <option value="30d">Last 30 Days</option>
@@ -189,20 +189,20 @@ const Orders = () => {
       </div>
 
       {loading ? (
-        <div className="border border-[#E5E5E5] bg-[#F5F5F3] py-16 text-center text-xs text-[#666666]">
+        <div className="border border-[#DED6CB] bg-[#F1EDE5] py-16 text-center text-xs text-[#5B6472]">
           Loading your orders...
         </div>
       ) : filteredOrders.length === 0 ? (
-        <div className="border border-[#E5E5E5] bg-[#F5F5F3] py-16 px-6 text-center space-y-4">
-          <h2 className="font-serif text-2xl font-medium text-[#262626]">
+        <div className="border border-[#DED6CB] bg-[#F1EDE5] py-16 px-6 text-center space-y-4">
+          <h2 className="font-serif text-2xl font-medium text-[#111827]">
             No matching orders found
           </h2>
-          <p className="text-xs text-[#666666]">
+          <p className="text-xs text-[#5B6472]">
             Orders placed from your account will appear here.
           </p>
           <Link
             to="/collection"
-            className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#14243D] text-white text-xs font-medium tracking-[0.14em] uppercase"
+            className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase"
           >
             Explore Collection
           </Link>
@@ -215,22 +215,22 @@ const Orders = () => {
             const history = Array.isArray(order.statusHistory) ? order.statusHistory : [];
 
             return (
-              <div key={order._id} className="border border-[#E5E5E5] bg-white">
+              <div key={order._id} className="border border-[#DED6CB] bg-white">
                 {/* Order Summary Row */}
-                <div className="px-5 py-4 bg-[#F5F5F3] border-b border-[#E5E5E5] flex flex-wrap items-center justify-between gap-3 text-xs">
+                <div className="px-5 py-4 bg-[#F1EDE5] border-b border-[#DED6CB] flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex flex-wrap items-center gap-4">
-                    <span className="font-mono font-medium text-[#14243D]">
+                    <span className="font-mono font-medium text-[#111827]">
                       XS-{order._id.slice(-6).toUpperCase()}
                     </span>
-                    <span className="text-[#666666] tabular-nums">
+                    <span className="text-[#5B6472] tabular-nums">
                       {new Date(order.date).toLocaleDateString('en-IN', {
                         day: 'numeric',
                         month: 'short',
                         year: 'numeric',
                       })}
                     </span>
-                    <span className="text-[#666666]">
-                      {order.paymentMethod} · {order.payment ? 'Paid' : 'Pending Payment'}
+                    <span className="text-[#5B6472]">
+                      {order.paymentMethod === 'Demo' ? 'Demo · No charge' : `${order.paymentMethod} · ${order.payment ? 'Paid' : 'Pending payment'}`}
                     </span>
                   </div>
 
@@ -241,24 +241,24 @@ const Orders = () => {
                           ? 'border-[#166534]/30 text-[#166534] bg-white'
                           : order.status === 'Cancelled'
                           ? 'border-[#991B1B]/30 text-[#991B1B] bg-white'
-                          : 'border-[#14243D]/30 text-[#14243D] bg-white'
+                          : 'border-[#111827]/30 text-[#111827] bg-white'
                       }`}
                     >
                       {order.status}
                     </span>
-                    <span className="text-sm font-semibold text-[#262626] tabular-nums">
+                    <span className="text-sm font-semibold text-[#111827] tabular-nums">
                       {formatPrice(order.amount)}
                     </span>
                   </div>
                 </div>
 
                 {/* Items */}
-                <div className="p-5 divide-y divide-[#E5E5E5]">
+                <div className="p-5 divide-y divide-[#DED6CB]">
                   {order.items.map((item, idx) => {
                     const imgSrc = Array.isArray(item.image) ? item.image[0] : item.image;
                     return (
                       <div key={idx} className="py-3 first:pt-0 last:pb-0 flex items-center gap-4">
-                        <div className="w-14 aspect-[3/4] bg-[#F5F5F3] shrink-0 overflow-hidden">
+                        <div className="w-14 aspect-[3/4] bg-[#F1EDE5] shrink-0 overflow-hidden">
                           <img
                             src={imgSrc || PRODUCT_IMAGE_FALLBACK}
                             alt={item.name}
@@ -267,10 +267,10 @@ const Orders = () => {
                           />
                         </div>
                         <div className="min-w-0 flex-1 space-y-1">
-                          <p className="text-xs sm:text-sm font-medium text-[#262626] truncate">
+                          <p className="text-xs sm:text-sm font-medium text-[#111827] truncate">
                             {item.name}
                           </p>
-                          <p className="text-xs text-[#666666] tabular-nums">
+                          <p className="text-xs text-[#5B6472] tabular-nums">
                             {formatPrice(item.price)} · Qty {item.quantity} · Size {item.size}
                           </p>
                         </div>
@@ -280,12 +280,12 @@ const Orders = () => {
                 </div>
 
                 {/* Timeline Toggle + Cancel */}
-                <div className="px-5 py-3.5 border-t border-[#E5E5E5] flex flex-wrap items-center justify-between gap-3">
+                <div className="px-5 py-3.5 border-t border-[#DED6CB] flex flex-wrap items-center justify-between gap-3">
                   <button
                     type="button"
                     onClick={() => setExpandedOrderId(isExpanded ? null : order._id)}
                     aria-expanded={isExpanded}
-                    className="min-h-[40px] text-xs font-medium uppercase tracking-[0.12em] text-[#14243D] underline underline-offset-4 cursor-pointer"
+                    className="min-h-[40px] text-xs font-medium uppercase tracking-[0.12em] text-[#111827] underline underline-offset-4 cursor-pointer"
                   >
                     {isExpanded ? 'Hide Tracking Details' : 'View Tracking & Shipping'}
                   </button>
@@ -303,21 +303,21 @@ const Orders = () => {
 
                 {/* Expanded Tracking History & Address */}
                 {isExpanded && (
-                  <div className="px-5 py-5 border-t border-[#E5E5E5] bg-[#F5F5F3] grid grid-cols-1 md:grid-cols-12 gap-6 text-xs">
+                  <div className="px-5 py-5 border-t border-[#DED6CB] bg-[#F1EDE5] grid grid-cols-1 md:grid-cols-12 gap-6 text-xs">
                     <div className="md:col-span-7 space-y-3">
-                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#14243D]">
+                      <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111827]">
                         Status History
                       </p>
                       {history.length === 0 ? (
-                        <p className="text-[#666666]">Current status: {order.status}</p>
+                        <p className="text-[#5B6472]">Current status: {order.status}</p>
                       ) : (
-                        <ol className="space-y-3 border-l border-[#DDDCD7] pl-4">
+                        <ol className="space-y-3 border-l border-[#DED6CB] pl-4">
                           {history.map((step, i) => (
                             <li key={i} className="space-y-0.5">
-                              <p className="font-medium text-[#262626]">{step.status}</p>
-                              {step.note && <p className="text-[#666666]">{step.note}</p>}
+                              <p className="font-medium text-[#111827]">{step.status}</p>
+                              {step.note && <p className="text-[#5B6472]">{step.note}</p>}
                               {step.date && (
-                                <p className="text-[11px] text-[#666666] tabular-nums">
+                                <p className="text-[11px] text-[#5B6472] tabular-nums">
                                   {new Date(step.date).toLocaleString('en-IN')}
                                 </p>
                               )}
@@ -329,17 +329,17 @@ const Orders = () => {
 
                     {order.address && (
                       <div className="md:col-span-5 space-y-1.5">
-                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#14243D]">
+                        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111827]">
                           Delivery Destination
                         </p>
-                        <p className="font-medium text-[#262626]">
+                        <p className="font-medium text-[#111827]">
                           {order.address.firstName} {order.address.lastName}
                         </p>
-                        <p className="text-[#666666]">{order.address.street}</p>
-                        <p className="text-[#666666]">
+                        <p className="text-[#5B6472]">{order.address.street}</p>
+                        <p className="text-[#5B6472]">
                           {order.address.city}, {order.address.state} — {order.address.zipcode}
                         </p>
-                        <p className="text-[#666666]">{order.address.phone}</p>
+                        <p className="text-[#5B6472]">{order.address.phone}</p>
                       </div>
                     )}
                   </div>

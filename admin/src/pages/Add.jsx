@@ -46,7 +46,7 @@ const Add = ({ token, adminProfile, onProductAdded }) => {
 
   const onSubmitHandler = async (e) => {
     e.preventDefault();
-    if (submitting) return;
+    if (!allowAdd || submitting) return;
 
     if (!images.some(Boolean)) {
       toast.error('Please upload at least one product image');
@@ -123,7 +123,7 @@ const Add = ({ token, adminProfile, onProductAdded }) => {
   return (
     <form onSubmit={onSubmitHandler} className="max-w-4xl space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-[var(--text-primary)]">Add Product</h2>
+        <h2 className="admin-page-title">Add Product</h2>
         <p className="text-xs text-[var(--text-secondary)]">
           Upload product photography and publish to the X·SHOP catalog
         </p>
@@ -289,7 +289,7 @@ const Add = ({ token, adminProfile, onProductAdded }) => {
                   aria-pressed={selected}
                   className={`min-w-[46px] min-h-[40px] px-3 rounded-[6px] border text-xs font-medium cursor-pointer ${
                     selected
-                      ? 'bg-[#14243D] border-[#14243D] text-white'
+                      ? 'bg-[var(--navy)] border-[var(--navy)] text-white'
                       : 'admin-btn-secondary'
                   }`}
                 >
@@ -305,7 +305,7 @@ const Add = ({ token, adminProfile, onProductAdded }) => {
             type="checkbox"
             checked={bestseller}
             onChange={(e) => setBestseller(e.target.checked)}
-            className="w-4 h-4 accent-[#14243D]"
+            className="w-4 h-4 accent-[var(--navy)]"
           />
           <span>Feature in Signature Bestsellers</span>
         </label>

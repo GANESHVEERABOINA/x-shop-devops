@@ -24,13 +24,13 @@ const RelatedProducts = ({ category, subCategory, currentProductId }) => {
   return (
     <section
       aria-labelledby="related-heading"
-      className="mt-16 pt-12 border-t border-[#E5E5E5] space-y-8"
+      className="mt-16 pt-12 border-t border-[#DED6CB] space-y-8"
     >
       <div>
-        <p className="text-[11px] font-medium tracking-[0.2em] text-[#666666] uppercase">
+        <p className="text-[11px] font-medium tracking-[0.2em] text-[#5B6472] uppercase">
           Complementary Pieces
         </p>
-        <h2 id="related-heading" className="font-serif text-3xl font-medium text-[#262626] mt-1">
+        <h2 id="related-heading" className="font-serif text-3xl font-medium text-[#111827] mt-1">
           You May Also Like
         </h2>
       </div>

@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { useId } from 'react';
+import Modal from './Modal';
 
 const ConfirmDialog = ({
   isOpen,
@@ -10,62 +11,27 @@ const ConfirmDialog = ({
   onConfirm,
   onCancel,
 }) => {
-  const cancelRef = useRef(null);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    cancelRef.current?.focus();
-    const onKeyDown = (e) => {
-      if (e.key === 'Escape') onCancel?.();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isOpen, onCancel]);
-
+  const titleId = useId();
+  const descriptionId = useId();
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45"
-      onClick={onCancel}
-    >
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="admin-confirm-title"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md admin-card p-6 space-y-5 shadow-xl"
-      >
+    <Modal labelledBy={titleId} describedBy={descriptionId} onClose={onCancel} className="w-full max-w-md">
+      <div className="p-6 space-y-5">
         <div className="space-y-2">
-          <h2 id="admin-confirm-title" className="text-base font-semibold text-[var(--text-primary)]">
-            {title}
-          </h2>
-          <p className="text-sm text-[var(--text-secondary)] leading-relaxed">{message}</p>
+          <h2 id={titleId} className="text-lg font-semibold">{title}</h2>
+          <p id={descriptionId} className="text-sm text-[var(--text-secondary)] leading-relaxed">{message}</p>
         </div>
-
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2.5 pt-1">
-          <button
-            ref={cancelRef}
-            type="button"
-            onClick={onCancel}
-            className="min-h-[40px] px-4 admin-btn-secondary text-xs font-medium cursor-pointer"
-          >
+          <button type="button" onClick={onCancel} className="min-h-[44px] px-4 admin-btn-secondary text-sm font-medium">
             {cancelLabel}
           </button>
-          <button
-            type="button"
-            onClick={onConfirm}
-            className={`min-h-[40px] px-4 rounded-[6px] text-xs font-medium text-white cursor-pointer transition-colors ${
-              destructive
-                ? 'bg-[#B91C1C] hover:bg-[#991B1B]'
-                : 'bg-[#14243D] hover:bg-[#0F1C30]'
-            }`}
-          >
+          <button type="button" onClick={onConfirm} className={`min-h-[44px] px-4 text-sm font-semibold ${destructive ? 'admin-btn-danger' : 'admin-btn-primary'}`}>
             {confirmLabel}
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 };
 

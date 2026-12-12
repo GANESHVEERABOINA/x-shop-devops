@@ -21,6 +21,8 @@ const orderSchema = new mongoose.Schema({
   },
   paymentMethod: { type: String, required: true },
   payment: { type: Boolean, required: true, default: false },
+  paymentSimulation: { type: String, enum: ['succeeded'] },
+  checkoutFingerprint: { type: String, select: false },
   stripeSessionId: { type: String, default: '' },
   razorpayOrderId: { type: String, default: '' },
   date: { type: Number, required: true },

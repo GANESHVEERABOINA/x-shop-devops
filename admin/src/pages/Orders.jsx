@@ -4,6 +4,8 @@ import { useSearchParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { backendUrl, formatCurrency, getSafeAdminErrorMessage } from '../utils/config';
 import { assets } from '../assets/assets';
+import { canPerform, encodeCsv, isDemoOrder, paymentStatus } from '../utils/operations.mjs';
+import Modal from '../components/Modal';
 import ConfirmDialog from '../components/ConfirmDialog';
 
 const STATUS_OPTIONS = [
@@ -17,7 +19,7 @@ const STATUS_OPTIONS = [
 
 const PAGE_SIZE = 15;
 
-const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefreshData }) => {
+const Orders = ({ token, adminProfile, orders = [], dataLoading, ordersError = false, onRefreshData }) => {
   const [searchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get('tab') || 'all');
   const [filterStatus, setFilterStatus] = useState(searchParams.get('status') || 'All');
@@ -25,6 +27,9 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
   const [paymentFilter, setPaymentFilter] = useState('All');
   const [dateWindow, setDateWindow] = useState('all');
   const [page, setPage] = useState(1);
+  const [sort, setSort] = useState('latest');
+  const [updatingOrder, setUpdatingOrder] = useState(null);
+  const canFulfill = canPerform(adminProfile, 'fulfillment');
 
   const [detailOrder, setDetailOrder] = useState(null);
   const [cancelConfirm, setCancelConfirm] = useState(null);
@@ -39,6 +44,8 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
   }, [searchParams]);
 
   const applyStatusUpdate = async (orderId, nextStatus) => {
+    if (!canFulfill || updatingOrder) return;
+    setUpdatingOrder(orderId);
     try {
       const response = await axios.post(
         `${backendUrl}/api/order/status`,
@@ -47,7 +54,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
       );
       if (response.data.success) {
         toast.success(`Order updated to ${nextStatus}`);
-        onRefreshData?.();
+        await onRefreshData?.();
       } else {
         toast.error(response.data.message || 'Unable to update order status');
       }
@@ -56,10 +63,13 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
         console.warn('[X·SHOP Orders] Status update error:', error?.response?.status || error?.message);
       }
       toast.error(getSafeAdminErrorMessage(error, 'Unable to update order status right now.'));
+    } finally {
+      setUpdatingOrder(null);
     }
   };
 
   const handleStatusChange = (order, nextStatus) => {
+    if (!canFulfill || isDemoOrder(order) || updatingOrder || nextStatus === order.status) return;
     if (nextStatus === 'Cancelled' && order.status !== 'Cancelled') {
       setCancelConfirm({ orderId: order._id, nextStatus });
       return;
@@ -84,15 +94,19 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
       if (dateWindow === '90d' && now - Number(o.date) > 90 * 86400000) return false;
 
       if (searchTerm.trim()) {
-        const q = searchTerm.toLowerCase();
+        const q = searchTerm.trim().toLowerCase();
         const fullName = `${o.address?.firstName || ''} ${o.address?.lastName || ''}`.toLowerCase();
         const itemNames = (o.items || []).map((i) => i.name || '').join(' ').toLowerCase();
         const idStr = `xs-${(o._id || '').slice(-6)} ${(o._id || '')}`.toLowerCase();
         if (!fullName.includes(q) && !itemNames.includes(q) && !idStr.includes(q)) return false;
       }
       return true;
+    }).sort((a, b) => {
+      if (sort === 'highest') return Number(b.amount) - Number(a.amount);
+      if (sort === 'lowest') return Number(a.amount) - Number(b.amount);
+      return sort === 'oldest' ? Number(a.date) - Number(b.date) : Number(b.date) - Number(a.date);
     });
-  }, [orders, activeTab, filterStatus, paymentFilter, dateWindow, searchTerm]);
+  }, [orders, activeTab, filterStatus, paymentFilter, dateWindow, searchTerm, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
   const safePage = Math.min(page, totalPages);
@@ -107,14 +121,12 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
       o.address?.city || '',
       o.items.map((i) => `${i.name} x${i.quantity} (${i.size})`).join(' | '),
       o.paymentMethod || 'COD',
-      o.payment ? 'Paid' : 'Pending',
+      paymentStatus(o),
       o.amount || 0,
       o.status || '',
       new Date(o.date).toLocaleDateString('en-IN'),
     ]);
-    const csv = [header, ...rows]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    const csv = encodeCsv([header, ...rows]);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -129,7 +141,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Orders</h2>
+          <h2 className="admin-page-title">Orders</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             {filteredOrders.length} matching order{filteredOrders.length === 1 ? '' : 's'}
           </p>
@@ -138,6 +150,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
         <button
           type="button"
           onClick={exportCsv}
+          disabled={dataLoading || ordersError || filteredOrders.length === 0}
           className="min-h-[38px] px-4 admin-btn-secondary text-xs font-medium cursor-pointer self-start sm:self-auto"
         >
           Export CSV
@@ -169,7 +182,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
             }}
             className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeTab === t.key
-                ? 'border-[#14243D] text-[var(--text-primary)] font-semibold'
+                ? 'border-[var(--navy)] text-[var(--text-primary)] font-semibold'
                 : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -183,7 +196,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
 
       {/* Filter Bar */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-        <div className="lg:col-span-5">
+        <div className="lg:col-span-4">
           <label htmlFor="admin-orders-search" className="sr-only">Search orders</label>
           <input
             id="admin-orders-search"
@@ -198,7 +211,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
           />
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-2">
           <label htmlFor="admin-orders-status" className="sr-only">Filter by fulfillment status</label>
           <select
             id="admin-orders-status"
@@ -232,6 +245,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
             <option value="Stripe">Stripe</option>
             <option value="Razorpay">Razorpay</option>
             <option value="UPI">UPI</option>
+            <option value="Demo">Demo</option>
           </select>
         </div>
 
@@ -252,6 +266,14 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
             <option value="90d">Last 90 Days</option>
           </select>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 mt-2">
+        <label htmlFor="admin-orders-sort" className="text-xs font-medium text-[var(--text-secondary)]">Sort orders</label>
+        <select id="admin-orders-sort" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} className="admin-input min-h-9 px-3 text-xs">
+          <option value="latest">Newest first</option><option value="oldest">Oldest first</option>
+          <option value="highest">Highest amount</option><option value="lowest">Lowest amount</option>
+        </select>
       </div>
 
       {/* Orders Table & Mobile Cards */}
@@ -330,7 +352,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
                       <td className="py-3.5 px-4 whitespace-nowrap">
                         <p className="font-medium text-[var(--text-primary)]">{order.paymentMethod}</p>
                         <p className={order.payment ? 'text-[11px] text-[var(--text-success)]' : 'text-[11px] text-[var(--text-warning)]'}>
-                          {order.payment ? 'Paid' : 'Pending'}
+                          {paymentStatus(order)}
                         </p>
                       </td>
                       <td className="py-3.5 px-4 font-semibold text-[var(--text-primary)] tabular-nums whitespace-nowrap">
@@ -340,6 +362,7 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
                         <select
                           aria-label={`Status for order XS-${order._id.slice(-6).toUpperCase()}`}
                           value={order.status}
+                          disabled={!canFulfill || isDemoOrder(order) || Boolean(updatingOrder) || ['Delivered', 'Cancelled'].includes(order.status)}
                           onChange={(e) => handleStatusChange(order, e.target.value)}
                           className="min-h-[34px] px-2.5 admin-input text-xs cursor-pointer"
                         >
@@ -380,12 +403,13 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
                   </p>
                   <p className="text-[var(--text-secondary)]">
                     {order.items.length} item{order.items.length > 1 ? 's' : ''} · {order.paymentMethod} (
-                    {order.payment ? 'Paid' : 'Pending'})
+                    {paymentStatus(order)})
                   </p>
                   <div className="flex items-center gap-2 pt-1">
                     <select
                       aria-label={`Status for order XS-${order._id.slice(-6).toUpperCase()}`}
                       value={order.status}
+                          disabled={!canFulfill || isDemoOrder(order) || Boolean(updatingOrder) || ['Delivered', 'Cancelled'].includes(order.status)}
                       onChange={(e) => handleStatusChange(order, e.target.value)}
                       className="flex-1 min-h-[40px] px-3 admin-input text-xs cursor-pointer"
                     >
@@ -435,16 +459,9 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
 
       {/* Order Detail Modal */}
       {detailOrder && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/45"
-          onClick={() => setDetailOrder(null)}
-        >
+        <Modal label="Order details" onClose={() => setDetailOrder(null)} className="max-w-2xl">
           <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Order details"
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl admin-card p-6 space-y-5 max-h-[90vh] overflow-y-auto shadow-xl"
+            className="w-full p-4 sm:p-6 space-y-5"
           >
             <div className="flex items-start justify-between border-b border-[var(--border)] pb-4">
               <div>
@@ -482,7 +499,8 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
               <div className="p-3.5 rounded-[6px] bg-[var(--surface-subtle)] border border-[var(--border)] space-y-1">
                 <p className="font-semibold text-[var(--text-primary)]">Payment & Total</p>
                 <p>Method: {detailOrder.paymentMethod}</p>
-                <p>Status: {detailOrder.payment ? 'Paid' : 'Pending Payment'}</p>
+                <p>Status: {paymentStatus(detailOrder)}</p>
+                {isDemoOrder(detailOrder) && <p className="text-[var(--text-accent)]">Test checkout; no money collected and no fulfillment required.</p>}
                 <p className="font-semibold text-sm pt-1 tabular-nums">
                   Total: {formatCurrency(detailOrder.amount)}
                 </p>
@@ -534,13 +552,13 @@ const Orders = ({ token, orders = [], dataLoading, ordersError = false, onRefres
               </div>
             )}
           </div>
-        </div>
+        </Modal>
       )}
 
       <ConfirmDialog
         isOpen={Boolean(cancelConfirm)}
         title="Mark Order as Cancelled?"
-        message="Changing this order status to Cancelled will exclude it from active sales totals and notify the customer record."
+        message="Cancel this order and remove it from active sales totals. This does not automatically issue a refund."
         confirmLabel="Mark Cancelled"
         destructive
         onConfirm={() => {

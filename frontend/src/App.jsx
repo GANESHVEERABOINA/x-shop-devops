@@ -7,6 +7,7 @@ import Footer from './components/Footer';
 import Home from './pages/Home';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
+import './storefront.css';
 
 const Collection = lazy(() => import('./pages/Collection'));
 const About = lazy(() => import('./pages/About'));
@@ -31,7 +32,7 @@ const RouteFallback = () => (
 
 const App = () => {
   return (
-    <div className="min-h-screen w-full bg-white text-[#262626] flex flex-col">
+    <div className="store-shell min-h-screen w-full flex flex-col">
       <a href="#main-content" className="skip-link">
         Skip to content
       </a>

@@ -17,14 +17,14 @@ const BestSeller = () => {
   return (
     <section
       aria-labelledby="bestsellers-heading"
-      className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-16 border-t border-[#E5E5E5]"
+      className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-16 border-t border-[#DED6CB]"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[#666666] uppercase">
+          <p className="text-[11px] font-medium tracking-[0.2em] text-[#5B6472] uppercase">
             Most Requested
           </p>
-          <h2 id="bestsellers-heading" className="font-serif text-3xl sm:text-4xl font-medium text-[#262626] mt-1">
+          <h2 id="bestsellers-heading" className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] mt-1">
             Signature Bestsellers
           </h2>
         </div>
@@ -32,7 +32,7 @@ const BestSeller = () => {
           <Link
             to="/collection"
             onClick={() => window.scrollTo(0, 0)}
-            className="text-xs font-medium tracking-[0.14em] uppercase text-[#14243D] border-b border-[#14243D] pb-0.5 self-start sm:self-auto"
+            className="text-xs font-medium tracking-[0.14em] uppercase text-[#111827] border-b border-[#111827] pb-0.5 self-start sm:self-auto"
           >
             Shop Bestsellers
           </Link>

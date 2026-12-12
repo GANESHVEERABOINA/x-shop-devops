@@ -14,14 +14,14 @@ const LatestCollection = () => {
   return (
     <section
       aria-labelledby="new-arrivals-heading"
-      className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-16 border-t border-[#E5E5E5]"
+      className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-14 sm:py-16 border-t border-[#DED6CB]"
     >
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-8 sm:mb-10">
         <div>
-          <p className="text-[11px] font-medium tracking-[0.2em] text-[#666666] uppercase">
+          <p className="text-[11px] font-medium tracking-[0.2em] text-[#5B6472] uppercase">
             Latest Arrivals
           </p>
-          <h2 id="new-arrivals-heading" className="font-serif text-3xl sm:text-4xl font-medium text-[#262626] mt-1">
+          <h2 id="new-arrivals-heading" className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] mt-1">
             New Collection
           </h2>
         </div>
@@ -29,7 +29,7 @@ const LatestCollection = () => {
           <Link
             to="/collection"
             onClick={() => window.scrollTo(0, 0)}
-            className="text-xs font-medium tracking-[0.14em] uppercase text-[#14243D] border-b border-[#14243D] pb-0.5 self-start sm:self-auto"
+            className="text-xs font-medium tracking-[0.14em] uppercase text-[#111827] border-b border-[#111827] pb-0.5 self-start sm:self-auto"
           >
             View All ({products.length})
           </Link>
@@ -49,23 +49,23 @@ const LatestCollection = () => {
           ))}
         </div>
       ) : productsError ? (
-        <div className="border border-[#E5E5E5] bg-[#F5F5F3] py-12 px-6 text-center space-y-4">
-          <p className="text-sm font-medium text-[#262626]">
+        <div className="border border-[#DED6CB] bg-[#F1EDE5] py-12 px-6 text-center space-y-4">
+          <p className="text-sm font-medium text-[#111827]">
             {productsError}
           </p>
           <button
             type="button"
             onClick={retryProducts}
             disabled={productsRetrying}
-            className="min-h-[44px] px-6 bg-[#14243D] hover:bg-[#0F1C30] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="min-h-[44px] px-6 bg-[#111827] hover:bg-[#303744] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
           >
             {productsRetrying ? 'Trying Again...' : 'Try Again'}
           </button>
         </div>
       ) : latestProducts.length === 0 ? (
-        <div className="border border-[#E5E5E5] bg-[#F5F5F3] py-14 px-6 text-center space-y-2">
-          <p className="font-serif text-2xl text-[#262626]">Catalog is currently empty</p>
-          <p className="text-xs text-[#666666]">
+        <div className="border border-[#DED6CB] bg-[#F1EDE5] py-14 px-6 text-center space-y-2">
+          <p className="font-serif text-2xl text-[#111827]">Catalog is currently empty</p>
+          <p className="text-xs text-[#5B6472]">
             New seasonal garments will appear here as soon as they are published.
           </p>
         </div>

@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { canPerform } from './operations.mjs';
 
 const normalizeBackendUrl = (raw) => {
   if (typeof raw !== 'string') return '';
@@ -84,11 +85,7 @@ export const AUTHORIZED_ADMIN_ROLES = [
 
 export const CATALOG_MANAGEMENT_ROLES = ['Primary Admin', 'Manager', 'Inventory Manager'];
 
-export const canManageCatalog = (profile) => {
-  if (!profile) return true; // Preserves access while profile loads; backend enforces adminAuth
-  if (profile.isPrimary) return true;
-  return CATALOG_MANAGEMENT_ROLES.includes(profile.role);
-};
+export const canManageCatalog = (profile) => canPerform(profile, 'catalog');
 
 export const formatCurrency = (val) => {
   const num = Number(val);

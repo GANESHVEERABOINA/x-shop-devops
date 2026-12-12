@@ -46,6 +46,16 @@ const isTransientError = (err) => {
   return status === 408 || status === 429 || status >= 500;
 };
 
+const withCartQuantity = (current, id, size, qty) => {
+  const bag = { ...current };
+  const sizes = { ...bag[id] };
+  if (qty > 0) sizes[size] = qty;
+  else delete sizes[size];
+  if (Object.keys(sizes).length) bag[id] = sizes;
+  else delete bag[id];
+  return bag;
+};
+
 const ShopContextProvider = ({ children }) => {
   const currency = siteConfig.currency;
   const delivery_fee = siteConfig.standardDeliveryFee;
@@ -65,7 +75,14 @@ const ShopContextProvider = ({ children }) => {
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsRetrying, setProductsRetrying] = useState(false);
   const [productsError, setProductsError] = useState('');
-  const [token, setToken] = useState(() => localStorage.getItem('token') || '');
+  const [token, setTokenState] = useState(() => localStorage.getItem('token') || '');
+  const tokenRef = useRef(token);
+  const setToken = useCallback((next) => {
+    tokenRef.current = next;
+    setTokenState(next);
+  }, []);
+  const cartQueue = useRef(Promise.resolve());
+  const guestCart = useRef({});
   const [userData, setUserData] = useState(null);
   const [wishlist, setWishlist] = useState([]);
   const [recentlyViewed, setRecentlyViewed] = useState(() => {
@@ -133,31 +150,23 @@ const ShopContextProvider = ({ children }) => {
       return false;
     }
 
-    const cartData = structuredClone(cartItems);
-    if (cartData[itemId]) {
-      cartData[itemId][size] = (cartData[itemId][size] || 0) + 1;
-    } else {
-      cartData[itemId] = { [size]: 1 };
-    }
-    setCartItems(cartData);
-    if (openDrawer) {
-      setIsBagOpen(true);
-    }
-
-    if (token) {
+    const active = tokenRef.current;
+    if (active) {
       try {
-        await axios.post(
-          `${backendUrl}/api/cart/add`,
-          { itemId, size },
-          { headers: { token }, timeout: CATALOG_TIMEOUT_MS }
+        await enqueueCartMutation(active, '/api/cart/add', { itemId, size }, (current) =>
+          withCartQuantity(current, itemId, size, Math.min(99, (current[itemId]?.[size] || 0) + 1))
         );
-      } catch (err) {
-        if (import.meta.env.DEV) {
-          console.warn('[X·SHOP] Cart sync failed:', err?.response?.status || err?.message);
-        }
-        toast.error('Unable to sync bag item right now');
+        if (tokenRef.current !== active) return false;
+      } catch (error) {
+        toast.error(error?.response?.data?.message || 'Unable to add the item right now');
+        return false;
       }
+    } else {
+      guestCart.current = withCartQuantity(guestCart.current, itemId, size,
+        Math.min(99, (guestCart.current[itemId]?.[size] || 0) + 1));
+      setCartItems(guestCart.current);
     }
+    if (openDrawer) setIsBagOpen(true);
     return true;
   };
 
@@ -174,34 +183,33 @@ const ShopContextProvider = ({ children }) => {
     return totalCount;
   }, [cartItems]);
 
+  const enqueueCartMutation = (active, endpoint, payload, applyLocal) => {
+    const next = cartQueue.current.catch(() => {}).then(async () => {
+      if (tokenRef.current !== active) throw new Error('Shopping session changed');
+      const { data } = await axios.post(`${backendUrl}${endpoint}`, payload, {
+        headers: { token: active }, timeout: CATALOG_TIMEOUT_MS,
+      });
+      if (!data?.success) throw new Error('Could not update bag');
+      if (tokenRef.current === active) setCartItems(applyLocal);
+    });
+    cartQueue.current = next;
+    return next;
+  };
+
   const updateQuantity = async (itemId, size, quantity) => {
-    const cartData = structuredClone(cartItems);
-    if (!cartData[itemId]) return;
-
-    const nextQty = Math.max(0, Number(quantity || 0));
-    if (nextQty === 0) {
-      delete cartData[itemId][size];
-      if (Object.keys(cartData[itemId]).length === 0) {
-        delete cartData[itemId];
-      }
-    } else {
-      cartData[itemId][size] = nextQty;
+    const nextQty = Number(quantity);
+    if (!Number.isInteger(nextQty) || nextQty < 0 || nextQty > 99) return;
+    const applyLocal = (current) => withCartQuantity(current, itemId, size, nextQty);
+    const active = tokenRef.current;
+    if (!active) {
+      guestCart.current = applyLocal(guestCart.current);
+      setCartItems(guestCart.current);
+      return;
     }
-    setCartItems(cartData);
-
-    if (token) {
-      try {
-        await axios.post(
-          `${backendUrl}/api/cart/update`,
-          { itemId, size, quantity: nextQty },
-          { headers: { token }, timeout: CATALOG_TIMEOUT_MS }
-        );
-      } catch (err) {
-        if (import.meta.env.DEV) {
-          console.warn('[X·SHOP] Cart update failed:', err?.response?.status || err?.message);
-        }
-        toast.error('Unable to update bag quantity right now');
-      }
+    try {
+      await enqueueCartMutation(active, '/api/cart/update', { itemId, size, quantity: nextQty }, applyLocal);
+    } catch (error) {
+      toast.error(error?.response?.data?.message || 'Unable to update bag quantity right now');
     }
   };
 
@@ -480,28 +488,49 @@ const ShopContextProvider = ({ children }) => {
     setToken('');
     setUserData(null);
     setWishlist([]);
-  }, []);
+    setCartItems({});
+  }, [setToken]);
 
   const getUserCart = useCallback(
-    async (userToken) => {
-      try {
-        const response = await axios.post(
-          `${backendUrl}/api/cart/get`,
-          {},
-          { headers: { token: userToken }, timeout: CATALOG_TIMEOUT_MS }
-        );
-        if (isCustomerAuthFailure(response.data)) {
-          handleSessionExpired();
-          return;
+    (userToken) => {
+      const next = cartQueue.current.catch(() => {}).then(async () => {
+        if (tokenRef.current !== userToken) return;
+        try {
+          const headers = { token: userToken };
+          const timeout = CATALOG_TIMEOUT_MS;
+          const response = await axios.post(`${backendUrl}/api/cart/get`, {}, { headers, timeout });
+          if (tokenRef.current !== userToken) return;
+          if (isCustomerAuthFailure(response.data)) { handleSessionExpired(); return; }
+          if (!response.data?.success || !response.data.cartData) return;
+
+          let serverCart = response.data.cartData;
+          const guestItems = guestCart.current;
+          let guestMisses = 0;
+          for (const [itemId, variants] of Object.entries(guestItems)) {
+            for (const [size, quantity] of Object.entries(variants)) {
+              if (tokenRef.current !== userToken) return;
+              // Keep the higher quantity so a retry after a network failure does not add again.
+              if (quantity <= (serverCart[itemId]?.[size] || 0)) continue;
+              try {
+                const { data } = await axios.post(`${backendUrl}/api/cart/update`, { itemId, size, quantity }, { headers, timeout });
+                if (!data?.success) { guestMisses++; continue; }
+                serverCart = withCartQuantity(serverCart, itemId, size, quantity);
+              } catch { guestMisses++; }
+            }
+          }
+          if (mountedRef.current && tokenRef.current === userToken) {
+            guestCart.current = {};
+            setCartItems(serverCart);
+            if (guestMisses) toast.info('Some guest bag items could not be carried over. Check your bag.');
+          }
+        } catch (err) {
+          if (tokenRef.current === userToken && isCustomerAuthFailure(err?.response?.data, err?.response?.status)) {
+            handleSessionExpired();
+          }
         }
-        if (mountedRef.current && response.data?.success && response.data.cartData) {
-          setCartItems(response.data.cartData);
-        }
-      } catch (err) {
-        if (isCustomerAuthFailure(err?.response?.data, err?.response?.status)) {
-          handleSessionExpired();
-        }
-      }
+      });
+      cartQueue.current = next;
+      return next;
     },
     [backendUrl, handleSessionExpired]
   );
@@ -514,6 +543,7 @@ const ShopContextProvider = ({ children }) => {
           {},
           { headers: { token: userToken }, timeout: CATALOG_TIMEOUT_MS }
         );
+        if (tokenRef.current !== userToken) return;
         if (isCustomerAuthFailure(response.data)) {
           handleSessionExpired();
           return;
@@ -522,7 +552,7 @@ const ShopContextProvider = ({ children }) => {
           setWishlist(response.data.wishlist);
         }
       } catch (err) {
-        if (isCustomerAuthFailure(err?.response?.data, err?.response?.status)) {
+        if (tokenRef.current === userToken && isCustomerAuthFailure(err?.response?.data, err?.response?.status)) {
           handleSessionExpired();
         }
       }
@@ -542,6 +572,7 @@ const ShopContextProvider = ({ children }) => {
         { itemId },
         { headers: { token }, timeout: CATALOG_TIMEOUT_MS }
       );
+      if (tokenRef.current !== token) return;
       if (isCustomerAuthFailure(response.data)) {
         handleSessionExpired();
         toast.info('Your session ended. Please sign in again.');
@@ -556,6 +587,7 @@ const ShopContextProvider = ({ children }) => {
         toast.error('Unable to update wishlist right now');
       }
     } catch (err) {
+      if (tokenRef.current !== token) return;
       if (isCustomerAuthFailure(err?.response?.data, err?.response?.status)) {
         handleSessionExpired();
         toast.info('Your session ended. Please sign in again.');
@@ -581,6 +613,7 @@ const ShopContextProvider = ({ children }) => {
           headers: { token: activeToken },
           timeout: CATALOG_TIMEOUT_MS,
         });
+        if (tokenRef.current !== activeToken) return;
         if (isCustomerAuthFailure(response.data)) {
           handleSessionExpired();
           return;
@@ -589,7 +622,7 @@ const ShopContextProvider = ({ children }) => {
           setUserData(response.data.userData);
         }
       } catch (err) {
-        if (isCustomerAuthFailure(err?.response?.data, err?.response?.status)) {
+        if (tokenRef.current === activeToken && isCustomerAuthFailure(err?.response?.data, err?.response?.status)) {
           handleSessionExpired();
         }
       }

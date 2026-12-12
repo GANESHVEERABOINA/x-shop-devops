@@ -202,7 +202,7 @@ const Team = ({ token, adminProfile }) => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-lg font-semibold text-[var(--text-primary)]">Team & Roles</h2>
+        <h2 className="admin-page-title">Team & Roles</h2>
         <p className="text-xs text-[var(--text-secondary)]">
           Manage administrator accounts and role assignments
         </p>
@@ -267,7 +267,7 @@ const Team = ({ token, adminProfile }) => {
             <div className="divide-y divide-[var(--border)]">
               {admins.map((member) => (
                 <div
-                  key={member._id}
+                  key={member._id || member.email}
                   className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div className="min-w-0 space-y-0.5">
@@ -276,7 +276,7 @@ const Team = ({ token, adminProfile }) => {
                         {member.name}
                       </p>
                       {member.isPrimary && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#14243D] text-white text-[10px] font-medium">
+                        <span className="px-1.5 py-0.5 rounded bg-[var(--navy)] text-white text-[10px] font-medium">
                           Primary
                         </span>
                       )}

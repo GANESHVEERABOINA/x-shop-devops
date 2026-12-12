@@ -1,3 +1,4 @@
+import Modal from '../components/Modal';
 import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -54,7 +55,7 @@ const List = ({
   }, [searchParams]);
 
   const confirmRemoveProduct = async () => {
-    if (!deleteTarget) return;
+    if (!allowCatalogEdit || !deleteTarget) return;
     const id = deleteTarget._id;
     setDeleteTarget(null);
     try {
@@ -99,7 +100,7 @@ const List = ({
 
   const handleSaveEdit = async (e) => {
     e.preventDefault();
-    if (!editingItem) return;
+    if (!allowCatalogEdit || !editingItem || saving) return;
     setSaving(true);
     try {
       const response = await axios.post(
@@ -129,6 +130,7 @@ const List = ({
   };
 
   const quickToggleSoldOut = async (item) => {
+    if (!allowCatalogEdit) return;
     try {
       const response = await axios.post(
         `${backendUrl}/api/product/update`,
@@ -153,7 +155,7 @@ const List = ({
       if (catFilter !== 'All' && item.category !== catFilter && item.subCategory !== catFilter) {
         return false;
       }
-      if (searchTerm.trim() && !(item.name || '').toLowerCase().includes(searchTerm.toLowerCase())) {
+      if (searchTerm.trim() && !(item.name || '').toLowerCase().includes(searchTerm.trim().toLowerCase())) {
         return false;
       }
       return true;
@@ -181,7 +183,7 @@ const List = ({
     <div className="space-y-5">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Products Catalog</h2>
+          <h2 className="admin-page-title">Products Catalog</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             {products.length} total items · {soldOutCount} sold out
           </p>
@@ -212,7 +214,7 @@ const List = ({
             }}
             className={`pb-3 border-b-2 transition-colors cursor-pointer flex items-center gap-2 ${
               activeTab === tab.key
-                ? 'border-[#14243D] text-[var(--text-primary)] font-semibold'
+                ? 'border-[var(--navy)] text-[var(--text-primary)] font-semibold'
                 : 'border-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
@@ -281,7 +283,7 @@ const List = ({
             onClick={() => setViewMode('table')}
             className={`min-h-[40px] px-3 rounded-[6px] text-xs font-medium border cursor-pointer ${
               viewMode === 'table'
-                ? 'bg-[#14243D] border-[#14243D] text-white'
+                ? 'bg-[var(--navy)] border-[var(--navy)] text-white'
                 : 'admin-btn-secondary'
             }`}
           >
@@ -292,7 +294,7 @@ const List = ({
             onClick={() => setViewMode('grid')}
             className={`min-h-[40px] px-3 rounded-[6px] text-xs font-medium border cursor-pointer ${
               viewMode === 'grid'
-                ? 'bg-[#14243D] border-[#14243D] text-white'
+                ? 'bg-[var(--navy)] border-[var(--navy)] text-white'
                 : 'admin-btn-secondary'
             }`}
           >
@@ -530,23 +532,16 @@ const List = ({
 
       {/* Edit Modal */}
       {editingItem && (
-        <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
-          onClick={() => setEditingItem(null)}
-        >
+        <Modal label="Edit product" onClose={() => !saving && setEditingItem(null)} className="max-w-lg">
           <form
-            role="dialog"
-            aria-modal="true"
-            aria-label="Edit product"
-            onClick={(e) => e.stopPropagation()}
             onSubmit={handleSaveEdit}
-            className="admin-card p-6 max-w-lg w-full space-y-4 shadow-xl"
+            className="p-6 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">Edit Product</h3>
               <button
                 type="button"
-                onClick={() => setEditingItem(null)}
+                onClick={() => !saving && setEditingItem(null)}
                 aria-label="Close modal"
                 className="w-8 h-8 admin-btn-secondary flex items-center justify-center cursor-pointer"
               >
@@ -596,7 +591,7 @@ const List = ({
                         onClick={() => toggleSize(sz)}
                         className={`min-w-[40px] h-9 px-2.5 rounded-[6px] border text-xs font-medium cursor-pointer ${
                           selected
-                            ? 'bg-[#14243D] border-[#14243D] text-white'
+                            ? 'bg-[var(--navy)] border-[var(--navy)] text-white'
                             : 'admin-btn-secondary'
                         }`}
                       >
@@ -629,7 +624,7 @@ const List = ({
                     type="checkbox"
                     checked={editSoldOut}
                     onChange={(e) => setEditSoldOut(e.target.checked)}
-                    className="w-4 h-4 accent-[#14243D]"
+                    className="w-4 h-4 accent-[var(--navy)]"
                   />
                   <span>Mark Sold Out</span>
                 </label>
@@ -638,7 +633,7 @@ const List = ({
                     type="checkbox"
                     checked={editBestseller}
                     onChange={(e) => setEditBestseller(e.target.checked)}
-                    className="w-4 h-4 accent-[#14243D]"
+                    className="w-4 h-4 accent-[var(--navy)]"
                   />
                   <span>Bestseller</span>
                 </label>
@@ -648,7 +643,7 @@ const List = ({
             <div className="flex justify-end gap-2.5 pt-3 border-t border-[var(--border)]">
               <button
                 type="button"
-                onClick={() => setEditingItem(null)}
+                onClick={() => !saving && setEditingItem(null)}
                 className="min-h-[40px] px-4 admin-btn-secondary text-xs font-medium cursor-pointer"
               >
                 Cancel
@@ -662,7 +657,7 @@ const List = ({
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
 
       <ConfirmDialog

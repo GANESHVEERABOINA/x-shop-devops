@@ -1,3 +1,4 @@
+import { encodeCsv } from '../utils/operations.mjs';
 import { useMemo, useState } from 'react';
 import { toast } from 'react-toastify';
 import { formatCurrency } from '../utils/config';
@@ -10,7 +11,7 @@ import {
   getPreviousPeriodOrders,
 } from '../utils/metrics';
 
-const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
+const Analytics = ({ orders = [], products = [], dateRange, setDateRange, dataLoading, ordersError }) => {
   const [metric, setMetric] = useState('revenue');
   const [hoveredIdx, setHoveredIdx] = useState(null);
 
@@ -141,9 +142,7 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
     const prodTitle = ['Product', 'Category', 'Units Sold', 'Item Revenue (INR)', '', '', '', ''];
     const prodRows = productPerformance.map((p) => [p.name, p.category, p.units, p.revenue, '', '', '', '']);
 
-    const csv = [header, row, prodHeader, prodTitle, ...prodRows]
-      .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
-      .join('\n');
+    const csv = encodeCsv([header, row, prodHeader, prodTitle, ...prodRows]);
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -164,11 +163,17 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
       ? null
       : computePeriodDeltaPct(currentKpis.totalOrders, previousKpis.totalOrders);
 
+  if (dataLoading || ordersError) {
+    return <div role={ordersError ? 'alert' : 'status'} className="admin-card p-5">
+      {ordersError ? 'Analytics are unavailable because orders could not be loaded.' : 'Loading analytics…'}
+    </div>;
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Analytics & Reports</h2>
+          <h2 className="admin-page-title">Analytics & Reports</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Verified sales, category performance, and order trends
           </p>
@@ -183,7 +188,7 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
                 onClick={() => setDateRange(opt.key)}
                 className={`px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer ${
                   dateRange === opt.key
-                    ? 'bg-[#14243D] text-white'
+                    ? 'bg-[var(--navy)] text-white'
                     : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                 }`}
               >
@@ -244,7 +249,7 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
               onClick={() => !card.static && setMetric(card.key)}
               className={`admin-card p-5 text-left space-y-1.5 ${
                 card.static ? 'cursor-default' : 'cursor-pointer'
-              } ${isSelected ? 'ring-2 ring-[#2563EB]' : ''}`}
+              } ${isSelected ? 'ring-2 ring-[var(--accent)]' : ''}`}
             >
               <p className="text-xs font-medium text-[var(--text-secondary)]">{card.label}</p>
               <p className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -268,7 +273,7 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
                 : 'Average Order Value Trend'}
             </h3>
             <p className="text-xs text-[var(--text-secondary)]">
-              Click KPI cards above to switch chart metric
+              {dateRange === 'ALL' && 'Chart shows the last six months. '}Select a KPI to switch the chart metric.
             </p>
           </div>
         </div>
@@ -295,11 +300,13 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
             className="w-full h-[200px] overflow-visible"
             preserveAspectRatio="none"
             onMouseLeave={() => setHoveredIdx(null)}
+            role="img"
+            aria-label={`Order trend by ${metric}`}
           >
             <defs>
               <linearGradient id="analyticsNavyFill" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#14243D" stopOpacity="0.16" />
-                <stop offset="100%" stopColor="#14243D" stopOpacity="0.01" />
+                <stop offset="0%" stopColor="var(--navy)" stopOpacity="0.16" />
+                <stop offset="100%" stopColor="var(--navy)" stopOpacity="0.01" />
               </linearGradient>
             </defs>
             {[0.25, 0.5, 0.75].map((r, idx) => (
@@ -314,7 +321,7 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
               />
             ))}
             {areaPath && <path d={areaPath} fill="url(#analyticsNavyFill)" />}
-            {linePath && <path d={linePath} fill="none" stroke="#14243D" strokeWidth="2.5" />}
+            {linePath && <path d={linePath} fill="none" stroke="var(--navy)" strokeWidth="2.5" />}
             {pts.map((pt, idx) => (
               <g key={idx}>
                 <circle
@@ -322,7 +329,7 @@ const Analytics = ({ orders = [], products = [], dateRange, setDateRange }) => {
                   cy={pt.y}
                   r={hoveredIdx === idx ? '5' : '3.5'}
                   fill="#FFFFFF"
-                  stroke="#2563EB"
+                  stroke="var(--accent)"
                   strokeWidth="2"
                 />
                 <rect

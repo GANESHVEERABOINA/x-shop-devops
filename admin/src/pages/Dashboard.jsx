@@ -22,8 +22,8 @@ const getStorefrontHealthTarget = () => {
   if (import.meta.env.VITE_FRONTEND_URL) {
     return { url: import.meta.env.VITE_FRONTEND_URL, sameOrigin: false };
   }
-  if (window.location.hostname === 'localhost' && window.location.port === '5174') {
-    return { url: 'http://localhost:5173', sameOrigin: false };
+  if (import.meta.env.DEV) {
+    return { url: null, sameOrigin: false };
   }
   return { url: `${window.location.origin}/`, sameOrigin: true };
 };
@@ -67,6 +67,7 @@ const Dashboard = ({
   products = [],
   dataLoading,
   productsError = false,
+  ordersError = false,
   dateRange,
   setDateRange,
   onRefreshData,
@@ -104,8 +105,8 @@ const Dashboard = ({
 
     const feTarget = getStorefrontHealthTarget();
 
-    // Verify same-origin availability using standard GET checks (no opaque no-cors probes)
-    const probeSameOrigin = async (url, label) => {
+    // A gateway or the admin SPA can return 200 for the wrong application. Verify the entry page identity.
+    const probeSameOrigin = async (url, label, expectedAdmin) => {
       const t0 = performance.now();
       try {
         const res = await fetch(url, {
@@ -114,9 +115,14 @@ const Dashboard = ({
           signal: controller.signal,
         });
         const latency = Math.max(1, Math.round(performance.now() - t0));
-        return res.ok
-          ? { status: 'connected', latency, note: `Response verified (${latency} ms)` }
-          : { status: 'offline', latency, note: `${label} returned an error status` };
+        if (!res.ok) return { status: 'offline', latency, note: `${label} returned an error status` };
+        const markup = res.headers.get('content-type')?.includes('text/html') ? await res.text() : '';
+        const title = markup.match(/<title[^>]*>([^<]*)<\/title>/i)?.[1] || '';
+        const isAdmin = /<meta\s+name="xshop-app"\s+content="admin"\s*\/?\s*>/i.test(markup) || /\badmin\b/i.test(title);
+        const isXshop = /\bx[.·\s-]?shop\b/i.test(title);
+        return isXshop && isAdmin === expectedAdmin
+          ? { status: 'connected', latency, note: `Entry page verified (${latency} ms)` }
+          : { status: 'unverified', latency, note: `${label} entry page could not be verified` };
       } catch (err) {
         if (err?.name === 'AbortError') return null;
         return { status: 'offline', latency: null, note: `${label} could not be reached` };
@@ -128,15 +134,15 @@ const Dashboard = ({
         return {
           status: 'unverified',
           latency: null,
-          note: 'Separate site domain cannot be checked directly from this page',
+          note: feTarget.url ? 'Separate site domain cannot be checked directly from this page' : 'Not available from the local admin development server',
         };
       }
-      return probeSameOrigin(feTarget.url, 'Storefront');
+      return probeSameOrigin(feTarget.url, 'Storefront', false);
     };
 
     const probeAdmin = async () => {
       const adminPath = `${window.location.origin}${import.meta.env.BASE_URL}`;
-      return probeSameOrigin(adminPath, 'Admin Console');
+      return probeSameOrigin(adminPath, 'Admin Console', true);
     };
 
     const probeBackendAndDb = async () => {
@@ -331,6 +337,7 @@ const Dashboard = ({
   const allTimeKpis = useMemo(() => computeKpis(orders, products), [orders, products]);
 
   const quickRestock = async (productId) => {
+    if (!allowAddProduct) return;
     try {
       const res = await axios.post(
         `${backendUrl}/api/product/update`,
@@ -368,11 +375,11 @@ const Dashboard = ({
       {/* Page Header & Range Switcher */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">
+          <h2 className="admin-page-title">
             Store Performance
           </h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Showing verified metrics for <span className="font-medium">{activeRangeLabel}</span>
+            Store records for <span className="font-medium">{activeRangeLabel}</span>
           </p>
         </div>
 
@@ -384,7 +391,7 @@ const Dashboard = ({
               onClick={() => setDateRange(opt.key)}
               className={`px-3 py-1.5 rounded-[6px] text-xs font-medium cursor-pointer transition-colors ${
                 dateRange === opt.key
-                  ? 'bg-[#14243D] text-white'
+                  ? 'bg-[var(--navy)] text-white'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
               }`}
             >
@@ -394,11 +401,15 @@ const Dashboard = ({
         </div>
       </div>
 
+      {ordersError && <div role="alert" className="admin-card p-4 flex flex-wrap items-center gap-3">
+        <p className="text-sm">Order data could not be refreshed. Any figures below may be incomplete or stale.</p>
+        <button type="button" onClick={onRefreshData} className="admin-btn-secondary min-h-9 px-3 text-xs">Retry data</button>
+      </div>}
       {/* KPI Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         <div className="admin-card p-5 space-y-2">
           <p className="text-xs font-medium text-[var(--text-secondary)]">
-            Gross Merchandise Sales
+            Gross Active Sales
           </p>
           <p className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
             {dataLoading ? '—' : formatCurrency(currentKpis.grossSales)}
@@ -477,7 +488,7 @@ const Dashboard = ({
             <button
               type="button"
               onClick={() => navigate('/orders?status=Order%20Placed')}
-              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[#14243D] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
+              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
             >
               <p className="text-[11px] text-[var(--text-secondary)]">Pending Confirmation</p>
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -489,7 +500,7 @@ const Dashboard = ({
             <button
               type="button"
               onClick={() => navigate('/orders?tab=active')}
-              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[#14243D] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
+              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
             >
               <p className="text-[11px] text-[var(--text-secondary)]">Unfulfilled Orders</p>
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -501,7 +512,7 @@ const Dashboard = ({
             <button
               type="button"
               onClick={() => navigate('/orders')}
-              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[#14243D] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
+              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
             >
               <p className="text-[11px] text-[var(--text-secondary)]">Unpaid Online Orders</p>
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -513,7 +524,7 @@ const Dashboard = ({
             <button
               type="button"
               onClick={() => navigate('/list?tab=soldout')}
-              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[#14243D] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
+              className="p-3.5 rounded-[6px] border border-[var(--border)] bg-[var(--surface-subtle)] hover:border-[var(--accent)] dark:hover:border-[var(--text-accent)] text-left space-y-1 cursor-pointer transition-colors"
             >
               <p className="text-[11px] text-[var(--text-secondary)]">Sold-Out Items</p>
               <p className="text-xl font-semibold text-[var(--text-primary)] tabular-nums">
@@ -547,7 +558,7 @@ const Dashboard = ({
               onClick={() => navigate('/discounts')}
               className="min-h-[40px] px-3 admin-btn-secondary font-medium cursor-pointer"
             >
-              Create Discount
+              Discount Codes
             </button>
             <button
               type="button"
@@ -570,7 +581,7 @@ const Dashboard = ({
                 Gross Sales Trend
               </h3>
               <p className="text-xs text-[var(--text-secondary)]">
-                Non-cancelled orders across {activeRangeLabel.toLowerCase()}
+                Non-cancelled orders · {dateRange === 'ALL' ? 'last six months' : activeRangeLabel.toLowerCase()}
               </p>
             </div>
             <button
@@ -608,8 +619,8 @@ const Dashboard = ({
             >
               <defs>
                 <linearGradient id="adminSalesFill" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#14243D" stopOpacity="0.16" />
-                  <stop offset="100%" stopColor="#14243D" stopOpacity="0.01" />
+                  <stop offset="0%" stopColor="var(--navy)" stopOpacity="0.16" />
+                  <stop offset="100%" stopColor="var(--navy)" stopOpacity="0.01" />
                 </linearGradient>
               </defs>
 
@@ -630,7 +641,7 @@ const Dashboard = ({
                 <path
                   d={linePath}
                   fill="none"
-                  stroke="#14243D"
+                  stroke="var(--navy)"
                   strokeWidth="2.5"
                   strokeLinecap="round"
                 />
@@ -643,7 +654,7 @@ const Dashboard = ({
                     cy={pt.y}
                     r={hoveredIdx === idx ? '5' : '3.5'}
                     fill="#FFFFFF"
-                    stroke="#2563EB"
+                    stroke="var(--accent)"
                     strokeWidth="2"
                   />
                   <rect
@@ -843,7 +854,7 @@ const Dashboard = ({
               <div className="w-full h-2 rounded-full bg-[var(--surface-subtle)] border border-[var(--border)] overflow-hidden">
                 <div
                   style={{ width: `${targetPct}%` }}
-                  className="h-full bg-[#14243D] transition-all"
+                  className="h-full bg-[var(--navy)] transition-all"
                 />
               </div>
               <p className="text-[11px] text-[var(--text-secondary)] tabular-nums">

@@ -43,10 +43,10 @@ const Search = () => {
   return (
     <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14 space-y-8">
       <div className="max-w-2xl space-y-4">
-        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#666666]">
+        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
           Catalog Search
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#262626]">
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827]">
           Search X·SHOP
         </h1>
 
@@ -60,18 +60,18 @@ const Search = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search by garment name, category, or type..."
-            className="flex-1 min-h-[46px] px-4 border border-[#E5E5E5] focus:border-[#14243D] outline-none text-sm text-[#262626]"
+            className="flex-1 min-w-0 min-h-[46px] px-4 border border-[#DED6CB] focus:border-[#111827] outline-none text-sm text-[#111827]"
           />
           <button
             type="submit"
-            className="min-h-[46px] px-6 bg-[#14243D] hover:bg-[#0F1C30] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer"
+            className="min-h-[46px] shrink-0 px-4 sm:px-6 bg-[#111827] hover:bg-[#303744] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer"
           >
             Search
           </button>
         </form>
 
         {!productsLoading && (
-          <p className="text-xs text-[#666666] tabular-nums">
+          <p className="text-xs text-[#5B6472] tabular-nums">
             {results.length} item{results.length === 1 ? '' : 's'}
             {query.trim() ? ` matching "${query.trim()}"` : ' in catalog'}
           </p>
@@ -91,27 +91,27 @@ const Search = () => {
           ))}
         </div>
       ) : productsError ? (
-        <div className="border border-[#E5E5E5] bg-[#F5F5F3] py-16 px-6 text-center space-y-4">
-          <p className="font-serif text-2xl text-[#262626]">Catalog temporarily unavailable</p>
-          <p className="text-xs text-[#666666]">{productsError}</p>
+        <div className="border border-[#DED6CB] bg-[#F1EDE5] py-16 px-6 text-center space-y-4">
+          <p className="font-serif text-2xl text-[#111827]">Catalog temporarily unavailable</p>
+          <p className="text-xs text-[#5B6472]">{productsError}</p>
           <button
             type="button"
             onClick={retryProducts}
             disabled={productsRetrying}
-            className="min-h-[44px] px-6 bg-[#14243D] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer disabled:opacity-50"
+            className="min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer disabled:opacity-50"
           >
             {productsRetrying ? 'Trying Again...' : 'Try Again'}
           </button>
         </div>
       ) : results.length === 0 ? (
-        <div className="border border-[#E5E5E5] bg-[#F5F5F3] py-16 px-6 text-center space-y-4">
-          <p className="font-serif text-2xl text-[#262626]">No results found</p>
-          <p className="text-xs text-[#666666]">
+        <div className="border border-[#DED6CB] bg-[#F1EDE5] py-16 px-6 text-center space-y-4">
+          <p className="font-serif text-2xl text-[#111827]">No results found</p>
+          <p className="text-xs text-[#5B6472]">
             Try searching for Women, Men, Kids, Topwear, Bottomwear, or Winterwear.
           </p>
           <Link
             to="/collection"
-            className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#14243D] text-white text-xs font-medium tracking-[0.14em] uppercase"
+            className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase"
           >
             Browse All Collections
           </Link>

@@ -65,32 +65,32 @@ const PolicyPage = ({ type = 'shipping' }) => {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 sm:py-16 space-y-10">
-      <div className="border-b border-[#E5E5E5] pb-6 space-y-2">
-        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#666666]">
+      <div className="border-b border-[#DED6CB] pb-6 space-y-2">
+        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
           {data.eyebrow}
         </p>
-        <h1 className="font-serif text-4xl font-medium text-[#262626]">{data.title}</h1>
+        <h1 className="font-serif text-4xl font-medium text-[#111827]">{data.title}</h1>
       </div>
 
       <div className="space-y-8">
         {data.sections.map((sec) => (
           <section key={sec.heading} className="space-y-2">
-            <h2 className="font-serif text-2xl font-medium text-[#14243D]">{sec.heading}</h2>
-            <p className="text-sm text-[#666666] leading-relaxed">{sec.body}</p>
+            <h2 className="font-serif text-2xl font-medium text-[#111827]">{sec.heading}</h2>
+            <p className="text-sm text-[#5B6472] leading-relaxed">{sec.body}</p>
           </section>
         ))}
       </div>
 
-      <div className="pt-6 border-t border-[#E5E5E5] flex flex-wrap gap-4">
+      <div className="pt-6 border-t border-[#DED6CB] flex flex-wrap gap-4">
         <Link
           to="/collection"
-          className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#14243D] text-white text-xs font-medium tracking-[0.14em] uppercase"
+          className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase"
         >
           Browse Collection
         </Link>
         <Link
           to="/contact"
-          className="inline-flex items-center justify-center min-h-[44px] px-6 border border-[#E5E5E5] text-[#262626] text-xs font-medium tracking-[0.14em] uppercase"
+          className="inline-flex items-center justify-center min-h-[44px] px-6 border border-[#DED6CB] text-[#111827] text-xs font-medium tracking-[0.14em] uppercase"
         >
           Contact Support
         </Link>

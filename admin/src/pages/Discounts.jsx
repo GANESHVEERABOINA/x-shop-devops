@@ -1,10 +1,15 @@
+import Modal from '../components/Modal';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { toast } from 'react-toastify';
 import { backendUrl, currency, formatCurrency, getSafeAdminErrorMessage } from '../utils/config';
+import { canPerform } from '../utils/operations.mjs';
 import ConfirmDialog from '../components/ConfirmDialog';
 
-const Discounts = ({ token }) => {
+const Discounts = ({ token, adminProfile }) => {
+  const canEdit = canPerform(adminProfile, 'discounts');
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [updatingCoupon, setUpdatingCoupon] = useState(false);
   const [codes, setCodes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
@@ -22,6 +27,8 @@ const Discounts = ({ token }) => {
 
   const fetchCoupons = useCallback(async () => {
     if (!token) return;
+    setLoading(true);
+    setLoadFailed(false);
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -35,14 +42,14 @@ const Discounts = ({ token }) => {
       if (res.data.success) {
         setCodes(res.data.coupons || []);
       } else {
-        toast.error('Unable to load discount codes right now.');
+        setLoadFailed(true);
       }
     } catch (err) {
       if (err?.code === 'ERR_CANCELED' || err?.name === 'CanceledError') return;
       if (import.meta.env.DEV) {
         console.warn('[X·SHOP Discounts] Fetch failed:', err?.response?.status || err?.message);
       }
-      toast.error('Unable to load discount codes right now.');
+      setLoadFailed(true);
     } finally {
       if (!controller.signal.aborted) {
         setLoading(false);
@@ -56,6 +63,8 @@ const Discounts = ({ token }) => {
   }, [fetchCoupons]);
 
   const toggleActive = async (id) => {
+    if (!canEdit || updatingCoupon) return;
+    setUpdatingCoupon(true);
     try {
       const res = await axios.post(
         `${backendUrl}/api/coupon/toggle`,
@@ -64,22 +73,30 @@ const Discounts = ({ token }) => {
       );
       if (res.data.success) {
         toast.success(res.data.message);
-        fetchCoupons();
+        await fetchCoupons();
       } else {
         toast.error(res.data.message);
       }
     } catch (error) {
       toast.error(getSafeAdminErrorMessage(error, 'Unable to update discount code status right now.'));
+    } finally {
+      setUpdatingCoupon(false);
     }
   };
 
-  const copyCode = (code) => {
-    navigator.clipboard?.writeText(code);
-    toast.success(`Copied ${code}`);
+  const copyCode = async (code) => {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('Clipboard is unavailable');
+      await navigator.clipboard.writeText(code);
+      toast.success(`Copied ${code}`);
+    } catch {
+      toast.error('Clipboard unavailable. Copy the displayed code manually.');
+    }
   };
 
   const handleAddCode = async (e) => {
     e.preventDefault();
+    if (!canEdit || saving) return;
     setSaving(true);
     try {
       const res = await axios.post(
@@ -114,7 +131,7 @@ const Discounts = ({ token }) => {
   };
 
   const confirmDelete = async () => {
-    if (!deleteTarget) return;
+    if (!canEdit || !deleteTarget) return;
     const id = deleteTarget._id;
     setDeleteTarget(null);
     try {
@@ -141,7 +158,7 @@ const Discounts = ({ token }) => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold text-[var(--text-primary)]">Discounts & Promo Codes</h2>
+          <h2 className="admin-page-title">Discounts & Promo Codes</h2>
           <p className="text-xs text-[var(--text-secondary)]">
             Manage promotional codes validated at storefront checkout
           </p>
@@ -149,6 +166,7 @@ const Discounts = ({ token }) => {
 
         <button
           type="button"
+          disabled={!canEdit}
           onClick={() => setShowModal(true)}
           className="min-h-[38px] px-4 admin-btn-primary text-xs font-medium cursor-pointer self-start sm:self-auto"
         >
@@ -160,12 +178,12 @@ const Discounts = ({ token }) => {
         <div className="admin-card p-5 space-y-1">
           <p className="text-xs text-[var(--text-secondary)]">Total Codes</p>
           <p className="text-2xl font-semibold text-[var(--text-primary)] tabular-nums">
-            {codes.length}
+            {loading || loadFailed ? '—' : codes.length}
           </p>
         </div>
         <div className="admin-card p-5 space-y-1">
           <p className="text-xs text-[var(--text-secondary)]">Active Codes</p>
-          <p className="text-2xl font-semibold text-[var(--text-success)] tabular-nums">{activeCount}</p>
+          <p className="text-2xl font-semibold text-[var(--text-success)] tabular-nums">{loading || loadFailed ? '—' : activeCount}</p>
         </div>
         <div className="admin-card p-5 space-y-1">
           <p className="text-xs text-[var(--text-secondary)]">Total Redemptions</p>
@@ -180,6 +198,11 @@ const Discounts = ({ token }) => {
           <p className="py-12 text-center text-xs text-[var(--text-secondary)]">
             Loading coupons...
           </p>
+        ) : loadFailed ? (
+          <div role="alert" className="p-6 space-y-2">
+            <p>Discount codes could not be loaded.</p>
+            <button type="button" onClick={fetchCoupons} className="admin-btn-secondary min-h-10 px-3 text-sm">Try again</button>
+          </div>
         ) : codes.length === 0 ? (
           <div className="py-14 px-6 text-center space-y-3">
             <p className="text-sm font-medium text-[var(--text-primary)]">No discount codes yet</p>
@@ -188,7 +211,8 @@ const Discounts = ({ token }) => {
             </p>
             <button
               type="button"
-              onClick={() => setShowModal(true)}
+              disabled={!canEdit}
+          onClick={() => setShowModal(true)}
               className="px-4 py-2 admin-btn-primary text-xs font-medium cursor-pointer"
             >
               Create First Coupon
@@ -219,7 +243,7 @@ const Discounts = ({ token }) => {
                         <button
                           type="button"
                           onClick={() => copyCode(item.code)}
-                          className="font-mono font-semibold text-[#14243D] dark:text-[#60A5FA] hover:underline cursor-pointer"
+                          className="font-mono font-semibold text-[var(--navy)] dark:text-[#60A5FA] hover:underline cursor-pointer"
                           title="Copy code"
                         >
                           {item.code}
@@ -244,6 +268,8 @@ const Discounts = ({ token }) => {
                           type="button"
                           role="switch"
                           aria-checked={item.active}
+                          disabled={!canEdit || updatingCoupon}
+                          aria-label={`Activate ${item.code}`}
                           onClick={() => toggleActive(item._id)}
                           className={`px-2.5 py-1 rounded border text-[11px] font-medium cursor-pointer ${
                             item.active
@@ -257,6 +283,7 @@ const Discounts = ({ token }) => {
                       <td className="py-3.5 px-4 text-right whitespace-nowrap">
                         <button
                           type="button"
+                          disabled={!canEdit}
                           onClick={() => setDeleteTarget(item)}
                           className="px-2.5 py-1 rounded-[6px] border border-[#B91C1C]/40 dark:border-[#F87171]/40 text-[var(--text-error)] text-[11px] font-medium cursor-pointer"
                         >
@@ -273,17 +300,10 @@ const Discounts = ({ token }) => {
       </div>
 
       {showModal && (
-        <div
-          className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
-          onClick={() => setShowModal(false)}
-        >
+        <Modal label="Create coupon code" onClose={() => !saving && setShowModal(false)} className="max-w-md">
           <form
-            role="dialog"
-            aria-modal="true"
-            aria-label="Create coupon code"
-            onClick={(e) => e.stopPropagation()}
             onSubmit={handleAddCode}
-            className="admin-card p-6 max-w-md w-full space-y-4 shadow-xl"
+            className="p-6 space-y-4"
           >
             <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
               <h3 className="text-base font-semibold text-[var(--text-primary)]">
@@ -408,7 +428,7 @@ const Discounts = ({ token }) => {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
 
       <ConfirmDialog

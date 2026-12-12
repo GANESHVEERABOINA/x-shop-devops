@@ -1,5 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
+import { realOrders } from './utils/operations.mjs';
 import { Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import Sidebar from './components/Sidebar';
 import AdminHeader from './components/AdminHeader';
@@ -56,6 +57,7 @@ const App = () => {
   const [backendReady, setBackendReady] = useState(() => Boolean(getBackendUrl()));
   const [adminProfile, setAdminProfile] = useState(null);
   const [orders, setOrders] = useState([]);
+  const businessOrders = useMemo(() => realOrders(orders), [orders]);
   const [products, setProducts] = useState([]);
   const [ordersError, setOrdersError] = useState(false);
   const [productsError, setProductsError] = useState(false);
@@ -167,11 +169,12 @@ const App = () => {
           const sortedOrders = [...validOrders].sort((a, b) => Number(b.date) - Number(a.date));
           setOrders(sortedOrders);
 
-          const latestIds = new Set(sortedOrders.map((o) => o._id));
+          const notificationOrders = realOrders(sortedOrders);
+          const latestIds = new Set(notificationOrders.map((o) => o._id));
           if (knownOrderIdsRef.current === null) {
             knownOrderIdsRef.current = latestIds;
             setNotifications(
-              sortedOrders.slice(0, 6).map((o) => ({
+              notificationOrders.slice(0, 6).map((o) => ({
                 id: o._id,
                 customer: `${o.address?.firstName || 'Customer'} ${o.address?.lastName || ''}`.trim(),
                 amount: o.amount,
@@ -181,7 +184,7 @@ const App = () => {
               }))
             );
           } else if (detectNewOrders) {
-            const brandNew = sortedOrders.filter((o) => !knownOrderIdsRef.current.has(o._id));
+            const brandNew = notificationOrders.filter((o) => !knownOrderIdsRef.current.has(o._id));
             if (brandNew.length > 0) {
               knownOrderIdsRef.current = latestIds;
               if (soundEnabledRef.current) playOrderTingSound();
@@ -216,6 +219,10 @@ const App = () => {
           setProductsError(true);
         }
       } catch (err) {
+        if (!controller.signal.aborted) {
+          setOrdersError(true);
+          setProductsError(true);
+        }
         if (err?.code !== 'ERR_CANCELED' && err?.name !== 'CanceledError' && import.meta.env.DEV) {
           console.warn('[X·SHOP Admin] Data refresh error:', err?.message);
         }
@@ -262,12 +269,15 @@ const App = () => {
       setProducts([]);
       setOrdersError(false);
       setProductsError(false);
+      setNotifications([]);
+      setUnreadCount(0);
+      setMobileMenuOpen(false);
       knownOrderIdsRef.current = null;
       setDataLoading(false);
     }
   }, [token, backendReady, refreshStoreData]);
 
-  const activePendingOrders = orders.filter(
+  const activePendingOrders = businessOrders.filter(
     (o) => o.status !== 'Delivered' && o.status !== 'Cancelled'
   ).length;
 
@@ -330,7 +340,8 @@ const App = () => {
 
             <main
               id="admin-main-content"
-              className="flex-1 w-full max-w-[1600px] mx-auto p-4 sm:p-6 space-y-6"
+              tabIndex={-1}
+              className="admin-workspace flex-1 w-full max-w-[1600px] mx-auto p-4 sm:p-6 space-y-6"
             >
               <Suspense
                 fallback={
@@ -346,7 +357,8 @@ const App = () => {
                       <Dashboard
                         token={token}
                         adminProfile={adminProfile}
-                        orders={orders}
+                        orders={businessOrders}
+                        ordersError={ordersError}
                         products={products}
                         dataLoading={dataLoading}
                         productsError={productsError}
@@ -362,6 +374,7 @@ const App = () => {
                     element={
                       <Orders
                         token={token}
+                        adminProfile={adminProfile}
                         orders={orders}
                         dataLoading={dataLoading}
                         ordersError={ordersError}
@@ -394,13 +407,13 @@ const App = () => {
                   />
                   <Route
                     path="/analytics"
-                    element={<Analytics orders={orders} products={products} dateRange={dateRange} setDateRange={setDateRange} />}
+                    element={<Analytics orders={businessOrders} products={products} dateRange={dateRange} setDateRange={setDateRange} dataLoading={dataLoading} ordersError={ordersError} />}
                   />
                   <Route
                     path="/finances"
-                    element={<Finances token={token} orders={orders} />}
+                    element={<Finances token={token} orders={businessOrders} adminProfile={adminProfile} dataLoading={dataLoading} ordersError={ordersError} />}
                   />
-                  <Route path="/discounts" element={<Discounts token={token} />} />
+                  <Route path="/discounts" element={<Discounts token={token} adminProfile={adminProfile} />} />
                   <Route
                     path="/team"
                     element={<Team token={token} adminProfile={adminProfile} />}

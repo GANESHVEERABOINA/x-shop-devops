@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import Stripe from 'stripe';
 import Razorpay from 'razorpay';
+import { buildStripeMerchandise } from '../utils/stripeAmounts.js';
 import orderModel from '../models/orderModel.js';
 import userModel from '../models/userModel.js';
 import productModel from '../models/productModel.js';
@@ -45,7 +46,7 @@ const getRazorpayClient = () => {
  * Recompute authoritative line items and subtotal exclusively from persisted MongoDB products.
  * Never trusts client-provided prices, names, or totals.
  */
-const buildVerifiedOrderItems = async (rawItems) => {
+export const buildVerifiedOrderItems = async (rawItems) => {
   if (!Array.isArray(rawItems) || rawItems.length === 0 || rawItems.length > 100) {
     return { error: 'Cart is empty or exceeds item line limit', status: 400 };
   }
@@ -213,14 +214,26 @@ const placeOrder = async (req, res) => {
     });
 
     await newOrder.save();
-
-    const user = await userModel.findById(userId);
-    if (user) {
-      user.cartData = {};
-      if (!Array.isArray(user.addresses) || user.addresses.length === 0) {
-        user.addresses = [{ ...address, id: `addr_${Date.now()}` }];
+    // The reservation now belongs to a committed order. Cart cleanup cannot undo it.
+    reservedCode = '';
+    try {
+      const user = await userModel.findById(userId);
+      if (user) {
+        user.cartData = {};
+        if (!Array.isArray(user.addresses) || user.addresses.length === 0 || req.body?.saveNewAddress === true) {
+          const addresses = Array.isArray(user.addresses) ? user.addresses : [];
+          const alreadySaved = addresses.some((entry) =>
+            entry.street === address.street && entry.zipcode === address.zipcode &&
+            entry.city === address.city && entry.phone === address.phone
+          );
+          if (!alreadySaved && addresses.length < 20) {
+            user.addresses = [...addresses, { ...address, id: `addr_${crypto.randomUUID()}` }];
+          }
+        }
+        await user.save();
       }
-      await user.save();
+    } catch {
+      // A committed order remains valid even if the cart/address cleanup fails.
     }
 
     return res.status(201).json({ success: true, message: 'Order Placed', orderId: newOrder._id });
@@ -259,7 +272,8 @@ const placeOrderStripe = async (req, res) => {
 
     const discountAmount = couponResult.discountAmount;
     const discountedSubtotal = Math.max(0, itemsResult.subtotal - discountAmount);
-    const finalAmount = discountedSubtotal + DELIVERY_CHARGE;
+    const discountedMinor = Math.round(discountedSubtotal * 100);
+    const finalAmount = (discountedMinor + DELIVERY_CHARGE * 100) / 100;
 
     const newOrder = new orderModel({
       userId: String(userId),
@@ -287,17 +301,7 @@ const placeOrderStripe = async (req, res) => {
     await newOrder.save();
     createdOrderId = newOrder._id;
 
-    const ratio = itemsResult.subtotal > 0 ? discountedSubtotal / itemsResult.subtotal : 1;
-    const line_items = itemsResult.verifiedItems.map((item) => ({
-      price_data: {
-        currency: CURRENCY,
-        product_data: {
-          name: reservedCode ? `${item.name} (${reservedCode} applied)` : item.name,
-        },
-        unit_amount: Math.max(100, Math.round(item.price * ratio * 100)),
-      },
-      quantity: item.quantity,
-    }));
+    const line_items = buildStripeMerchandise(itemsResult.verifiedItems, itemsResult.subtotal, discountedMinor, CURRENCY);
 
     line_items.push({
       price_data: {
@@ -524,7 +528,12 @@ const verifyRazorpay = async (req, res) => {
     if (String(order.userId) !== String(userId)) {
       return res.status(403).json({ success: false, message: 'Forbidden: order ownership mismatch' });
     }
-    if (orderInfo.status !== 'paid' || Number(orderInfo.amount_paid) < Math.round(Number(order.amount) * 100)) {
+    if (order.paymentMethod !== 'Razorpay' || (order.razorpayOrderId && order.razorpayOrderId !== razorpayOrderId) ||
+        (orderInfo.receipt && String(orderInfo.receipt) !== String(order._id))) {
+      return res.status(400).json({ success: false, message: 'Order does not match this Razorpay payment' });
+    }
+    if (orderInfo.status !== 'paid' || cleanString(orderInfo.currency).toLowerCase() !== CURRENCY ||
+        Number(orderInfo.amount_paid) !== Math.round(Number(order.amount) * 100)) {
       return res.status(400).json({ success: false, message: 'Payment Failed' });
     }
 
@@ -582,6 +591,10 @@ const updateStatus = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Order not found' });
     }
 
+    if (order.paymentMethod === 'Demo') {
+      return res.status(409).json({ success: false, message: 'Demo orders cannot enter fulfillment' });
+    }
+    if (order.status === status) return res.json({ success: true, message: 'Status Updated' });
     order.status = status;
     const history = Array.isArray(order.statusHistory) ? order.statusHistory : [];
     history.push({
@@ -618,6 +631,7 @@ const cancelOrder = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Delivered orders cannot be cancelled' });
     }
 
+    if (order.status === 'Cancelled') return res.json({ success: true, message: 'Order Cancelled Successfully' });
     order.status = 'Cancelled';
     const history = Array.isArray(order.statusHistory) ? order.statusHistory : [];
     history.push({
