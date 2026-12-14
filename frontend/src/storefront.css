@@ -1,0 +1,52 @@
+:root {
+  --store-ink: #111827;
+  --store-warm: #faf9f6;
+  --store-linen: #f1ede5;
+  --store-line: #ded6cb;
+  --store-muted: #5b6472;
+  --store-accent: #79552e;
+  --store-brass: #b08d57;
+}
+.store-shell { background: var(--store-warm); color: var(--store-ink); }
+.store-brand { display:inline-flex; align-items:center; letter-spacing:-.055em; font-family:system-ui,sans-serif; font-weight:800; }
+.campaign { background:var(--store-linen); border-bottom:1px solid var(--store-line); }
+.campaign-inner { display:grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); margin:auto; }
+.campaign-copy { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:clamp(2rem, 6vw, 6rem); gap:1.35rem; }
+.store-kicker { display:flex; align-items:center; gap:.6rem; color:var(--store-accent); font-size:.6875rem; line-height:1.4; text-transform:uppercase; letter-spacing:.16em; font-weight:700; }
+.campaign h1, .store-section-head h2, .department-copy h3 { font-family:Georgia,Cambria,serif; letter-spacing:-.045em; }
+.campaign h1 { font-size:clamp(3.25rem,7.25vw,7.4rem); line-height:.86; font-weight:500; }
+.campaign-description { max-width:29ch; line-height:1.65; color:var(--store-muted); font-size:1rem; }
+.campaign-links { display:flex; gap:.85rem 1.25rem; align-items:center; flex-wrap:wrap; }
+.store-primary { display:inline-flex; justify-content:center; align-items:center; gap:.55rem; min-height:46px; padding:.7rem 1rem; background:var(--store-ink); color:#fff; font-size:.78rem; font-weight:650; }
+.store-primary:hover { background:#303744; }
+.store-text-link { min-height:44px; display:inline-flex; align-items:center; align-self:start; text-decoration:underline; text-underline-offset:.26em; color:var(--store-accent); font-size:.82rem; font-weight:650; }
+.store-text-link:hover { color:var(--store-ink); }
+.campaign-picture { display:block; overflow:hidden; background:#d9c8b0; min-height:430px; }
+.campaign-picture img { display:block; height:100%; width:100%; object-fit:cover; object-position:63% center; }
+.store-departments { padding-block:clamp(2.75rem,6.5vw,6rem); }
+.store-section-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:end; gap:.65rem 1rem; margin-bottom:clamp(1rem,3vw,2rem); }
+.store-section-head h2 { font-size:clamp(2.3rem,5.1vw,4.2rem); line-height:.95; margin-top:.5rem; font-weight:500; }
+.store-section-head .store-text-link { align-self:end; }
+.department-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(.75rem,2vw,1.75rem); }
+.department-card { min-width:0; display:flex; flex-direction:column; background:white; border:1px solid var(--store-line); }
+.department-image { aspect-ratio:4/3; overflow:hidden; background:var(--store-linen); }
+.department-image img { width:100%; height:100%; object-fit:cover; transition:transform .4s; }
+.department-card:hover img { transform:scale(1.035); }
+.department-copy { display:flex; align-items:end; justify-content:space-between; flex:1; gap:.4rem; padding:clamp(.65rem,2vw,1.4rem); }
+.department-copy h3 { font-size:clamp(1.7rem,3.1vw,3rem); line-height:.95; margin:.25rem 0 .4rem; }
+.department-copy p { font-size:.78rem; color:var(--store-muted); }
+.checkout-panel { background:#fff; border:1px solid var(--store-line); }
+.checkout-address { min-width:0; min-height:5rem; overflow-wrap:anywhere; }
+.checkout-address[aria-pressed="true"] { box-shadow:inset 3px 0 var(--store-brass); }
+.checkout-demo { color:#5e3b15; background:#fff4df; border:1px solid #e2c38f; padding:.75rem; font-size:.8125rem; }
+@media(max-width:1000px) { .campaign-copy { padding:2.75rem 1.65rem; } .campaign-picture { min-height:380px; } }
+@media(max-width:700px) {
+ .campaign-inner { grid-template-columns:minmax(0,1fr); }
+ .campaign-copy { padding:2.35rem 1.15rem; gap:1rem; }
+ .campaign h1 { font-size:clamp(3.5rem,13vw,5rem); }
+ .campaign-description { font-size:.9rem; }
+ .campaign-picture { min-height:0; aspect-ratio:5/4; order:-1; }
+ .campaign-picture img { object-position:center 12%; }
+ .department-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+ .department-copy p { font-size:.72rem; }
+}

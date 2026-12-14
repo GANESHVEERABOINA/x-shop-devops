@@ -1,0 +1,15 @@
+appName: admin
+replicaCount: 4
+
+image:
+  repository: ganeshveeraboina/x-shop
+  tag: admin-v0.0
+
+service:
+  type: NodePort
+  port: 80
+  targetPort: 8080
+  nodePort: 30003
+
+env:
+  backendUrl: "/api/"

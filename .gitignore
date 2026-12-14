@@ -1,0 +1,30 @@
+# Node / build output
+**/node_modules/
+**/dist/
+coverage/
+*.log
+
+# Local environment files and credentials
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+infra-configure/ansible/secrets.json
+
+# Local tool output
+.scannerwork/
+.DS_Store
+
+#k8s-sensitivefiles
+**/secrets.yml
+!**/secrets.example.yml
+secrets.json
+**/secrets.json
+**/k3s-kubeconfig.yaml
+
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
