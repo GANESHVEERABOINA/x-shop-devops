@@ -1,85 +1,83 @@
-# X-Shop — End-to-End DevOps & DevSecOps Portfolio Project
+# X-Shop — End-to-End DevOps, GitOps & Observability Portfolio Project
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-K3s_Cluster-326CE5?style=for-the-badge&logo=kubernetes&logoColor=white)
 ![Terraform](https://img.shields.io/badge/Terraform-AWS_IaC-7B42BC?style=for-the-badge&logo=terraform&logoColor=white)
 ![Ansible](https://img.shields.io/badge/Ansible-Configuration-EE0000?style=for-the-badge&logo=ansible&logoColor=white)
-![Jenkins](https://img.shields.io/badge/Jenkins-CI%2FCD_Pipeline-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
+![Jenkins](https://img.shields.io/badge/Jenkins-CI_Pipeline-D24939?style=for-the-badge&logo=jenkins&logoColor=white)
+![ArgoCD](https://img.shields.io/badge/ArgoCD-GitOps_CD-EF7B4D?style=for-the-badge&logo=argo&logoColor=white)
 ![Helm](https://img.shields.io/badge/Helm-Package_Manager-0F1689?style=for-the-badge&logo=helm&logoColor=white)
-![HashiCorp Vault](https://img.shields.io/badge/Vault-Secrets_Management-000000?style=for-the-badge&logo=vault&logoColor=white)
+![Prometheus](https://img.shields.io/badge/Prometheus-Monitoring-E6522C?style=for-the-badge&logo=prometheus&logoColor=white)
+![Grafana](https://img.shields.io/badge/Grafana-Dashboards-F46800?style=for-the-badge&logo=grafana&logoColor=white)
 ![Slack](https://img.shields.io/badge/Slack-Pipeline_Alerts-4A154B?style=for-the-badge&logo=slack&logoColor=white)
-![Security](https://img.shields.io/badge/DevSecOps-Gitleaks_|_SonarQube_|_Trivy_|_ESO-2EA44F?style=for-the-badge&logo=security&logoColor=white)
 
 ---
 
 ## Project Overview and Ownership
 
-**X-Shop is exclusively a hands-on DevOps and DevSecOps learning and portfolio project, not a full-stack development project.**
+**X-Shop is exclusively a hands-on DevOps, GitOps, and Observability learning and portfolio project, not a full-stack development project.**
 
-**Project implementation:** November 2026. **Container optimization and scan update:** December 13, 2026. The e-commerce website serves as a representative application workload for infrastructure automation, containerization, CI/CD, security scanning, deployment and operational troubleshooting.
+**Initial implementation:** November 2026. **Container optimization:** December 13, 2026. **GitOps (ArgoCD) & Observability (Prometheus/Grafana) architecture update:** December 2026. The e-commerce website serves as a representative 3-tier microservices workload for infrastructure automation, containerization, CI/CD, GitOps delivery, monitoring, and operational troubleshooting.
 
-The application consists of a React/Vite customer storefront, a React/Vite admin dashboard and a Node.js/Express REST API integrated with MongoDB Atlas and Cloudinary.
+The application consists of a React/Vite customer storefront, a React/Vite admin dashboard, and a Node.js/Express REST API integrated with MongoDB Atlas and Cloudinary.
 
 ### AI-generated application vs. my DevOps contribution
 
-- **Application development:** The entire website application code (frontend, admin dashboard, backend API and business logic) was generated using AI. I do not claim to have independently developed the website or its business logic.
-- **My contribution:** I personally handled the DevOps implementation and operational work: Docker containerization, image optimization, vulnerability scanning, registry publishing, infrastructure provisioning, cluster configuration, Helm packaging, Kubernetes deployments, ingress, CI/CD, secrets integration and troubleshooting.
-- The earlier project documentation notes AI assistance with the Vault/ESO architecture; the application development and hands-on operational responsibilities remain distinct.
-
-The following architecture and operational procedures retain the previously documented infrastructure setup. The latest evidence dated December 13, 2026 demonstrates container image sizes, Trivy scans and registry push activity; it is not a new verification of all infrastructure or CI/CD components.
+- **Application development:** The entire website application code (frontend, admin dashboard, backend API, and business logic) was generated using AI. I do not claim to have independently developed the website or its business logic.
+- **My contribution:** I personally handled the DevOps implementation and operational work: Docker containerization, multi-stage image optimization, registry publishing, Terraform infrastructure provisioning, Ansible K3s cluster configuration, DRY Helm packaging, ArgoCD GitOps delivery (`ApplicationSet`), Traefik ingress routing, Jenkins CI automation, Prometheus/Grafana observability, and operational troubleshooting.
 
 ---
 
-## 🏗️ System Architecture & DevSecOps Lifecycle
+## 🏗️ System Architecture & GitOps Lifecycle
 
-The documented design uses a single K3s control plane and two workers. Replicated application workloads support availability, but this is not a highly available Kubernetes control plane.
+The documented design uses a K3s Kubernetes cluster provisioned with Terraform and configured with Ansible (`aws_ec2` dynamic inventory). Replicated application workloads support service availability, while CI and CD are cleanly decoupled across two repositories:
+- **Application & CI Repository:** [`x-shop-devops`](https://github.com/GANESHVEERABOINA/x-shop-devops)
+- **GitOps Manifests Repository:** [`x-shop-ArgoCD`](https://github.com/GANESHVEERABOINA/x-shop-ArgoCD)
 
-[![X-Shop DevOps and DevSecOps Architecture](docs/x_shop_devsecops_architecture_overview.png)](docs/x_shop_devsecops_architecture_overview.png)
-
-The architecture illustration summarizes the documented November 2026 implementation. Public application traffic enters through Traefik; MongoDB Atlas and Cloudinary are accessed by the backend API. Slack notifications are handled by the Jenkins pipeline, and Terraform and Ansible provision and configure the infrastructure.
+Public application traffic enters through Traefik Ingress on Port 80; MongoDB Atlas and Cloudinary are accessed by the backend API. Jenkins handles continuous integration and Slack notifications, while ArgoCD continuously reconciles the cluster state from Git and `kube-prometheus-stack` provides cluster and workload observability.
 
 <details>
 <summary>Detailed architecture flow (Mermaid reference)</summary>
 
 ```mermaid
 flowchart TB
-    subgraph CI_CD["💻 DevSecOps Automation & CI/CD Pipeline (Jenkins)"]
-        SCM["GitHub SCM Trigger"]
-        GL["Gitleaks (Commit-Time Secret Scan)"]
-        SQ["SonarQube (Static Code Analysis / SAST)"]
-        BUILD["Test & Multi-Stage Docker Builds"]
-        TRIVY["Trivy (Container CVE Assessment)"]
-        DH["Docker Hub Registry (Versioned Tags)"]
-        HELM["Helm 3 Deployer"]
-        SLACK["🔔 Slack Webhook Notifications (Success/Fail)"]
+    subgraph CI["💻 Continuous Integration Pipeline (Jenkins)"]
+        SCM["GitHub Clone (x-shop-devops / main)"]
+        BUILD["Parallel npm ci & Build (Backend, Frontend, Admin)"]
+        DOCKER["Parallel Multi-Stage Docker Builds (v1.BUILD_NUMBER)"]
+        DH["Docker Hub Registry (ganeshveeraboina/x-shop)"]
+        GITOPS_UPD["Update Helm *-values.yaml Tags in x-shop-ArgoCD"]
+        CLEAN["Post-Build Image Cleanup & 🔔 Slack Alerts"]
 
-        SCM --> GL --> SQ --> BUILD --> TRIVY --> DH --> HELM --> SLACK
+        SCM --> BUILD --> DOCKER --> DH --> GITOPS_UPD --> CLEAN
     end
 
-    subgraph AWS["☁️ AWS Cloud Infrastructure (K3s Kubernetes Cluster)"]
-        subgraph MasterNode["🖥️ K3s Control Plane (Master Node)"]
-            K8sAPI["K3s API Server (:6443)"]
-            Taint["Taint: CriticalAddonsOnly=true:NoSchedule"]
-            Vault["🔒 HashiCorp Vault (v1.14+)"]
-            ESO["🔑 External Secrets Operator (ESO)"]
+    subgraph GITOPS["📦 GitOps Repository (x-shop-ArgoCD)"]
+        REPO["argocd/x-shop-argocd.yaml + chart/*-values.yaml + ingress/"]
+    end
+
+    subgraph K3S["☁️ Kubernetes Cluster (K3s — Provisioned via Terraform & Ansible)"]
+        subgraph ArgoNS["🔄 argocd Namespace"]
+            ARGO["ArgoCD + ApplicationSet (Auto-Sync, Prune, Self-Heal)"]
         end
 
-        subgraph WorkerNodes["⚙️ K3s Worker Nodes (2x EC2 Nodes)"]
+        subgraph DevNS["⚙️ dev Namespace (Workloads & Ingress)"]
             Traefik["🌐 Traefik Ingress Controller (:80)"]
-            
-            subgraph Workloads["Scalable Workloads (20 Pods Total)"]
-                FE["8x Frontend Pods (Customer Storefront)"]
-                BE["8x Backend Pods (Node.js/Express API)"]
-                AD["4x Admin Pods (Admin Management Panel)"]
-            end
-            
-            K8sSec["Kubernetes Secret (backend-secret)"]
+            FE["Frontend Pods (React/Vite + Nginx)"]
+            BE["Backend Pods (Node.js/Express API)"]
+            AD["Admin Pods (React/Vite + Nginx)"]
+            K8sSec["Kubernetes Secret (Runtime Env Config)"]
         end
 
-        K8sAPI --> Traefik
-        Vault -.->|"Syncs KV-v2 Secrets"| ESO
-        ESO -->|"Generates at Runtime"| K8sSec
-        K8sSec -->|"envFrom Injected"| BE
+        subgraph MonNS["📊 monitoring Namespace"]
+            PROM["Prometheus + Alertmanager + Node Exporter"]
+            GRAF["Grafana Dashboards"]
+        end
+
+        ARGO -->|"Reconciles Helm Chart & Ingress"| DevNS
+        K8sSec -->|"Injected into"| BE
+        PROM -->|"Scrapes Cluster & Pod Metrics"| DevNS
+        PROM --> GRAF
     end
 
     subgraph External["🌐 External Cloud Services"]
@@ -87,7 +85,8 @@ flowchart TB
         CLOUDINARY[("Cloudinary Media CDN")]
     end
 
-    HELM -->|"Deploys Charts via Kubeconfig"| K8sAPI
+    GITOPS_UPD -->|"Git Commit & Push (PAT)"| REPO
+    REPO -.->|"Polled / Synced by"| ARGO
     BE -->|"Database Queries"| MONGO
     BE -->|"Media Uploads & CDN"| CLOUDINARY
     Traefik -->|"Path /"| FE
@@ -99,77 +98,32 @@ flowchart TB
 
 ---
 
-## 🛡️ Shift-Left Security & Engineering Responsibilities (Dev vs. DevOps)
+## 🔄 GitOps Continuous Delivery (ArgoCD + Shared DRY Helm Chart)
 
-Security and quality assurance are distributed logically across application and operational workflows. The application-development responsibilities shown below refer to the AI-generated application layer, not a separate development team.
+Instead of pushing Helm releases directly from Jenkins (which requires storing cluster `kubeconfig` credentials in CI and offers no drift detection), delivery is fully pull-based via **ArgoCD**:
 
-```mermaid
-flowchart LR
-    subgraph DevTeam["👨‍💻 Development Responsibilities"]
-        D1["Source Code Logic"]
-        D2["SonarQube SAST Remediation"]
-        D3["App Bug & Code Smell Fixes"]
-    end
-
-    subgraph DevOpsTeam["🛠️ DevOps & Cloud Security Responsibilities"]
-        O1["Gitleaks Secret Prevention (.gitignore / hooks)"]
-        O2["Trivy Container & OS CVE Scans"]
-        O3["DevOps Configs (Dockerfiles, Helm, K8s, Nginx)"]
-        O4["HashiCorp Vault & Zero-Trust Secrets Lifecycle"]
-        O5["Real-time Slack Pipeline Alerting"]
-    end
-```
-
-| Security / Ops Tool | Stage | Role & Responsibility |
-| :--- | :--- | :--- |
-| **Gitleaks** | Pre-Commit / Build-Time | **DevOps:** Scans source control for potential secrets. `.gitignore` helps exclude untracked sensitive files; `.gitleaksignore` suppresses selected findings and is not itself a preventive control. |
-| **SonarQube** | Code Analysis (SAST) | **Development Team:** Analyzes JavaScript, React, and Node.js code for code smells, bugs, duplicate code, and security hotspots. Dev fixes application logic; DevOps configures quality gates. |
-| **Trivy** | Vulnerability Assessment | **DevOps Team:** Container image scanning and vulnerability remediation through Alpine OS package upgrades, secure base images, and non-root runtime configurations. |
-| **HashiCorp Vault + ESO** | Runtime Secrets Injection | **DevOps Team:** Centralized secrets vault outside Git. External Secrets Operator reconciles external values into native Kubernetes Secrets; RBAC and encryption at rest still require configuration. |
-| **Slack Webhooks** | Pipeline Post-Actions | **DevOps Team:** Automated alerts sent to dedicated Slack channels on pipeline completion, reporting build status, commit IDs, and direct console log links. |
-
-### Trivy image vulnerability assessment (December 13, 2026)
-
-Registry: [Docker Hub — ganeshveeraboina/x-shop](https://hub.docker.com/r/ganeshveeraboina/x-shop)
-
-| Service | Image tag | Detected Alpine version | Latest observed vulnerability findings |
-| :--- | :--- | :--- | :--- |
-| Frontend | `frontend-v0.1` | 3.24.2 | 0 OS vulnerabilities |
-| Admin | `admin-v0.1` | 3.24.2 | 0 OS vulnerabilities |
-| Backend | `backend-v0.1` | 3.25.0 | 0 OS vulnerabilities; 0 findings in visible Node.js package rows |
-
-Previously documented scans reported 16 findings each for frontend and admin, and 250 OS findings followed by 46 Node.js findings for backend. Scan categories and base versions differ; a like-for-like comparison is needed for a meaningful backend reduction percentage.
-
-**Evidence limitations:** The backend screenshots do not include every package row, so a complete backend vulnerability total is not claimed. Trivy warned that Alpine 3.25 was not on its EOL list; verify lifecycle and vulnerability database coverage. Frontend and admin runtime images contained no detected language-specific package files, so their OS scan results do not establish source JavaScript dependency security. Secret scanning was enabled, but the displayed Secrets cells show `-` (not scanned for those targets). Zero findings do not guarantee a secure image.
-
-```bash
-trivy image ganeshveeraboina/x-shop:frontend-v0.1
-trivy image ganeshveeraboina/x-shop:backend-v0.1
-trivy image ganeshveeraboina/x-shop:admin-v0.1
-```
-
-The screenshots confirm a completed admin image push and frontend push activity; they do not show a completed frontend push or backend push. All three image tags are present locally.
+1. **Two-Repository Separation:**
+   - `x-shop-devops` holds application source code, Dockerfiles, Terraform, Ansible, and `ci-cd/Jenkinsfile`.
+   - `x-shop-ArgoCD` holds the declarative Kubernetes/Helm state (`argocd/`, `chart/`, `ingress/`). Separating repos prevents infinite CI build loops and maintains a clean deployment audit trail.
+2. **DRY Helm Chart + ArgoCD `ApplicationSet`:**
+   - A single reusable Helm chart (`chart/`) is paired with an ArgoCD `ApplicationSet` (List Generator) to deploy `admin`, `backend`, and `frontend` using their respective `*-values.yaml` files into the `dev` namespace.
+   - A companion ArgoCD `Application` manages the Traefik `ingress/` manifests.
+3. **Automated Sync, Prune & Self-Healing:**
+   - Configured with `automated.prune: true`, `automated.selfHeal: true`, and `CreateNamespace=true`.
+   - If any manual configuration drift occurs in the cluster (e.g., someone scales down a deployment), ArgoCD automatically reverts it to match Git.
+4. **Zero Cluster Credentials in CI & Runtime Secrets:**
+   - Jenkins never accesses the K3s API server. It only pushes immutable versioned Docker tags (`v1.<BUILD_NUMBER>`) and updates `chart/*-values.yaml` in `x-shop-ArgoCD`.
+   - Application runtime variables (`PORT`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `MONGODB_URI`, `CLOUDINARY_*`, `STRIPE_SECRET_KEY`, `RAZORPAY_*`) are kept out of Git via strict `.gitignore` rules and injected at runtime via native Kubernetes Secrets in the `dev` namespace.
 
 ---
 
-## 🔒 Enterprise Secrets Management: HashiCorp Vault & External Secrets Operator (ESO)
+## 📊 Observability & Monitoring (`kube-prometheus-stack`)
 
-To centralize secrets management and reduce the risk of credential leakage in source control:
+Cluster and application telemetry is deployed in the `monitoring` namespace using the official `prometheus-community/kube-prometheus-stack` Helm chart:
 
-1. **HashiCorp Vault Deployment:**
-   - Installed inside the K3s cluster under the dedicated `vault` namespace.
-   - Configured with tolerations to safely run alongside the master control plane without consuming worker compute capacity.
-2. **External Secrets Operator (ESO):**
-   - Deployed with custom CRDs (`SecretStore` and `ExternalSecret` on `apiVersion: external-secrets.io/v1`).
-   - Watches Vault KV-v2 path `secret/data/x-shop/backend` and automatically reconciles secrets into the native Kubernetes Secret `backend-secret`.
-3. **Zero Plaintext Secrets in Git:**
-   - Removed plaintext `secrets.yml` files from the documented deployment workflow.
-   - Previously documented Git history cleanup using `git-filter-repo`; exposed credentials must also be rotated, since history rewriting does not revoke them.
-   - Git exclusions and Gitleaks scanning to reduce the risk of future accidental commits.
-4. **11 application configuration variables documented for Vault:**
-   - `PORT`, `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `MONGODB_URI`
-   - `CLOUDINARY_API_KEY`, `CLOUDINARY_SECRET_KEY`, `CLOUDINARY_NAME`
-   - `STRIPE_SECRET_KEY`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`
+- **Prometheus & Node Exporter:** Scrapes node-level CPU, memory, disk, network, and Kubernetes pod/container metrics via `kube-state-metrics`.
+- **Grafana:** Visualizes real-time cluster health, node utilization, and `dev` namespace pod performance through pre-configured Kubernetes compute dashboards.
+- **K3s-Specific Tuning:** Because K3s packages control-plane components differently from standard kubeadm clusters, `kubeEtcd`, `kubeControllerManager`, `kubeScheduler`, and `kubeProxy` scrape targets are explicitly disabled during Helm installation to eliminate false-positive target-down alerts.
 
 ---
 
@@ -179,32 +133,31 @@ Rather than opening scattered NodePorts (such as `30003`) across EC2 security gr
 
 | Route | Destination Service | Description | Port | Status |
 | :--- | :--- | :--- | :---: | :---: |
-| `http://<Node_IP>/` | `frontend-service:80` | Customer-facing React Storefront | **80** | `200 OK` |
-| `http://<Node_IP>/admin` | `admin-service:80` | Store Administration Dashboard | **80** | `200 OK` |
-| `http://<Node_IP>/api` | `backend-service:80` | REST API Endpoints | **80** | `200 OK` |
+| `http://<Node_IP>/` | `frontend-svc:80` | Customer-facing React Storefront | **80** | `200 OK` |
+| `http://<Node_IP>/admin` | `admin-svc:80` | Store Administration Dashboard | **80** | `200 OK` |
+| `http://<Node_IP>/api` | `backend-svc:80` | REST API Endpoints | **80** | `200 OK` |
 
 ### Key Ingress & Microservice Routing Fixes:
-1. **IngressClass Alignment:** Configured `ingressClassName: traefik` in Helm templates to natively bind to K3s's built-in Traefik load balancer.
+1. **IngressClass Alignment:** Configured `ingressClassName: traefik` in Ingress manifests to natively bind to K3s's built-in Traefik load balancer.
 2. **Admin SPA Subpath Routing:** Resolved Vite base path `/admin/` asset lookup loops by introducing an internal Nginx symlink (`/usr/share/nginx/html/admin`) and a Kubernetes `postStart` lifecycle hook, preventing internal 500 redirection cycles.
-3. **Dynamic Client Reverse-Proxying:** Updated `backendUrl` in both `frontend` and `admin` to relative paths (`""`), seamlessly proxying API requests through Port 80 without firewall barriers or CORS conflicts.
+3. **Dynamic Client Reverse-Proxying:** Updated `backendUrl` in both `frontend` and `admin` to relative paths (`""` / `"/api"`), seamlessly proxying API requests through Port 80 without firewall barriers or CORS conflicts.
 
 ---
 
-## 🛠️ Infrastructure & DevSecOps Toolchain
+## 🛠️ Infrastructure & DevOps Toolchain
 
 | Category | Technology | Purpose |
 | :--- | :--- | :--- |
-| **Cloud Provider** | AWS (Amazon Web Services) | 3x EC2 Ubuntu Nodes (`1 Master + 2 Workers`) |
+| **Cloud Provider** | AWS (Amazon Web Services) | EC2 Ubuntu Nodes for K3s cluster hosting |
 | **Infrastructure as Code** | Terraform (`>= 1.5`) | Declarative provisioning of EC2 instances and Security Groups |
-| **Configuration Management**| Ansible | Dynamic AWS inventory discovery, cluster setup, Vault/ESO automation |
-| **Container Orchestration** | K3s (Lightweight Kubernetes) | Multi-node cluster with Flannel CNI and Traefik Ingress |
-| **Package Management** | Helm 3 | Templated charts for `frontend`, `backend`, `admin`, and `ingress` |
-| **CI/CD Automation** | Jenkins Declarative Pipeline | End-to-end automated build, test, scan, and deploy pipeline |
-| **Code Quality & Security** | SonarQube | Static Application Security Testing (SAST) & code smell detection |
-| **Vulnerability Scanning** | Trivy & Gitleaks | Container image CVE scans and repository secret scanning |
-| **Containerization** | Docker, Alpine Linux, Unprivileged NGINX, Node.js 22 | Multi-stage builds, image optimization, non-root execution, OS security patching and production runtime isolation |
-| **Secrets Management** | HashiCorp Vault + ESO | Centralized external secret storage and Kubernetes Secret synchronization |
-| **Collaboration & Alerting**| Slack Webhooks | Instant build/deploy notifications and error log routing |
+| **Configuration Management** | Ansible | Dynamic AWS EC2 inventory (`aws_ec2`) and automated K3s cluster setup |
+| **Container Orchestration** | K3s (Lightweight Kubernetes) | Kubernetes cluster with Flannel CNI and Traefik Ingress |
+| **Package Management** | Helm 3 | Reusable DRY Helm chart for `frontend`, `backend`, and `admin` |
+| **CI Automation** | Jenkins Declarative Pipeline | Parallel builds, Dockerization, Docker Hub push, GitOps repo update, image cleanup |
+| **GitOps / CD** | ArgoCD | Pull-based continuous delivery (`ApplicationSet`, Auto-Sync, Prune, Self-Heal) |
+| **Monitoring & Observability** | Prometheus, Grafana, Alertmanager | Cluster, node, and pod metrics collection and dashboard visualization |
+| **Containerization** | Docker, Alpine Linux, Unprivileged NGINX, Node.js 22 | Multi-stage builds, image optimization, non-root execution, production runtime isolation |
+| **Collaboration & Alerting** | Slack Webhooks | Instant build success/failure notifications with direct console log links |
 | **Database & Media Storage** | MongoDB Atlas & Cloudinary | Fully managed cloud NoSQL database and media asset CDN |
 
 ### Updated Docker image sizes (December 13, 2026)
@@ -220,31 +173,29 @@ The following measurements are from the latest local `docker images` output. Dis
 
 The prior README recorded a v0 baseline of 644 MB combined image disk usage (frontend 129 MB, backend 412 MB, admin 103 MB). Compared with the latest reported sum of 530 MB, that is a 114 MB (17.7%) reduction, assuming comparable measurement methods. Shared layers mean this sum is not necessarily the actual unique disk consumption. The backend changed from 412 MB to 289 MB (29.9% lower reported disk usage).
 
-The operational workflow is to build, tag, scan, review findings and then publish versioned images. Retain complete scan evidence and verify image digests before deployment.
-
 ---
 
-## 🚀 Future Implementation Roadmap (Phase 2: Enterprise Cloud & Advanced DevSecOps)
+## 🚀 Future Implementation Roadmap (Phase 2: Enterprise Cloud & Platform Scaling)
 
-To evolve this architecture into an enterprise-grade cloud environment, the following infrastructure, scaling, and advanced security tooling upgrades are planned:
+To evolve this architecture into an enterprise-grade cloud environment, the following infrastructure, scaling, and platform upgrades are planned:
 
 ### 1. ☁️ AWS Cloud & Network Hardening
 - [ ] **Custom AWS Multi-AZ VPC:** Migrate from default VPC to a custom VPC architecture with **Public Subnets** (for Internet Gateway, NAT Gateway, Bastion Host, and Load Balancers) and **Private Subnets** (strictly isolating K3s Master and Worker nodes).
 - [ ] **AWS Application Load Balancer (ALB) & SSL/TLS:** Integrate AWS ALB with **Cert-Manager** and **Let's Encrypt** (or AWS ACM) to enforce end-to-end HTTPS (`TLS 1.3`) termination.
 - [ ] **Autoscaling (HPA & Cluster Autoscaler):** Implement Kubernetes Metrics Server with **Horizontal Pod Autoscaling (HPA)** based on CPU/Memory thresholds and AWS Auto Scaling Groups (ASG) for dynamic node provisioning.
 
-### 2. 🛡️ Advanced DevSecOps Toolchain Expansion
-- [ ] **Checkov (IaC Security Scanning):** Integrate Checkov into the Jenkins pipeline to scan Terraform files and Kubernetes/Helm manifests for security compliance (CIS Benchmarks, open security groups, privilege escalation).
-- [ ] **DefectDojo (Unified Vulnerability Management):** Deploy DefectDojo to aggregate, deduplicate, and track vulnerabilities discovered across Gitleaks, SonarQube, Trivy, and Checkov in a single centralized dashboard.
-- [ ] **OWASP ZAP (Dynamic Application Security Testing - DAST):** Introduce automated dynamic penetration testing into staging environments to test live endpoints against SQL injection, XSS, and broken access controls.
-- [ ] **Falco (Cloud-Native Runtime Security):** Deploy Falco daemonsets across K3s worker nodes to monitor kernel system calls and immediately detect anomalous container behaviors (shell execution, namespace escapes, unexpected outbound connections).
+### 2. 📈 Observability & GitOps Expansion
+- [ ] **Centralized Logging (Loki + Promtail):** Aggregate container logs across all K3s nodes into Grafana alongside Prometheus metrics.
+- [ ] **Multi-Environment GitOps Promotion:** Extend the ArgoCD `ApplicationSet` to manage isolated `dev`, `staging`, and `prod` namespaces with PR-based promotion workflows.
+- [ ] **Automated Alert Routing:** Configure Prometheus Alertmanager rules to route pod crash-loop and high-CPU alerts directly to Slack.
 
 ---
 
 ## 📂 Repository Structure
 
+### 1. Application, Infrastructure & CI (`x-shop-devops`)
 ```text
-x-shop/
+x-shop-devops/
 ├── admin/                                  # React Admin Panel (Vite + TailwindCSS)
 │   ├── Dockerfile                          # Multi-stage production build with Nginx
 │   └── nginx.conf                          # Custom SPA routing configuration
@@ -255,21 +206,31 @@ x-shop/
 ├── frontend/                               # React Customer Storefront (Vite + TailwindCSS)
 │   ├── Dockerfile                          # Production Nginx container configuration
 │   └── nginx.conf                          # SPA fallback configuration
-├── K8s-Helm/                               # Production Helm Charts
-│   ├── admin/                              # Admin Deployment (4 replicas) & Service
-│   ├── backend/                            # Backend Deployment (8 replicas) & Service
-│   │   └── templates/eso-secrets.yaml      # External Secrets Operator (SecretStore + ExternalSecret)
-│   ├── frontend/                           # Frontend Deployment (8 replicas) & Service
-│   └── ingress/                            # Traefik Ingress routing rules (/, /admin, /api)
 ├── infra-configure/
-│   ├── terraform/                          # Terraform IaC files (main.tf, variables, security groups)
-│   └── ansible/                            # Ansible setup playbooks & dynamic AWS EC2 inventory
-│       └── playbooks/setup_vault_eso.yml   # Automated Vault & ESO deployment playbook
+│   ├── terraform/                          # Terraform IaC files (main.tf, variables.tf, provider.tf, output.tf)
+│   └── ansible/                            # Dynamic AWS EC2 inventory & K3s setup
+│       ├── aws_servers.aws_ec2.yml         # AWS EC2 dynamic inventory plugin config
+│       └── playbooks/setup_k3s.yml         # Automated K3s cluster bootstrap playbook
 ├── ci-cd/
-│   └── Jenkinsfile                         # Multi-stage DevSecOps Declarative Pipeline (SonarQube, Trivy, Slack)
-├── .gitignore                              # Strict exclusions for secrets, node_modules, kubeconfigs
-├── .gitleaksignore                         # Baseline exclusions for Gitleaks secret scanner
+│   └── Jenkinsfile                         # Declarative CI Pipeline (Parallel Build, Dockerize, Push, GitOps update, Slack)
+├── docs/                                   # Architecture docs, API reference, and screenshots
+├── .gitignore                              # Strict exclusions for secrets, node_modules, kubeconfigs, tfstate
 └── README.md                               # Project Architecture & Operations Documentation
+```
+
+### 2. GitOps Deployment Manifests (`x-shop-ArgoCD`)
+```text
+x-shop-ArgoCD/
+├── argocd/
+│   └── x-shop-argocd.yaml                  # ArgoCD ApplicationSet (admin, backend, frontend) & Ingress Application
+├── chart/
+│   ├── Chart.yaml                          # Shared DRY Helm chart metadata
+│   ├── templates/                          # Kubernetes Deployment & Service templates
+│   ├── admin-values.yaml                   # Admin service values & image tag
+│   ├── backend-values.yaml                 # Backend service values & image tag
+│   └── frontend-values.yaml                # Frontend service values & image tag
+└── ingress/
+    └── ingress.yaml                        # Traefik Ingress routing rules (/, /admin, /api)
 ```
 
 ---
@@ -284,47 +245,73 @@ terraform plan
 terraform apply
 ```
 
-### Step 2: Configure K3s Cluster & Bootstrap Vault via Ansible
+### Step 2: Configure K3s Cluster via Ansible
 ```bash
 cd ../ansible
-# 1. Install K3s Control Plane and join Worker nodes
-ansible-playbook -i dynamic_inventory.aws_ec2.yml playbooks/setup-cluster.yml
-
-# 2. Deploy HashiCorp Vault, External Secrets Operator, and inject application secrets
-ansible-playbook -i dynamic_inventory.aws_ec2.yml playbooks/setup_vault_eso.yml
+ansible-playbook -i aws_servers.aws_ec2.yml playbooks/setup_k3s.yml
 ```
 
-### Step 3: Verify Cluster & Workload Health
+### Step 3: Bootstrap ArgoCD & Monitoring (`kube-prometheus-stack`) via Helm
 ```bash
-# Verify all nodes are Ready
-kubectl get nodes -o wide
+# Add Helm repositories
+helm repo add argo https://argoproj.github.io/argo-helm
+helm repo add prometheus-community https://prometheus-community.github.io/helm-charts
+helm repo update
 
-# Verify ExternalSecret synchronization
-kubectl get externalsecrets,secretstore -A
+# Install ArgoCD (includes ApplicationSet controller)
+helm upgrade --install argocd argo/argo-cd \
+  --namespace argocd --create-namespace
 
-# Check all application pods across worker nodes (20 pods)
-kubectl get pods -o wide
+# Install Prometheus & Grafana (tuned for K3s)
+helm upgrade --install monitoring prometheus-community/kube-prometheus-stack \
+  --namespace monitoring --create-namespace \
+  --set kubeEtcd.enabled=false \
+  --set kubeControllerManager.enabled=false \
+  --set kubeScheduler.enabled=false \
+  --set kubeProxy.enabled=false
 ```
 
-### Step 4: Access the Live Application (Standard Port 80)
-Open any node's public IP address directly in your web browser:
-- 🛍️ **Storefront:** `http://<PUBLIC_IP>/`
-- ⚙️ **Admin Panel:** `http://<PUBLIC_IP>/admin`
-- 🔌 **API Health:** `http://<PUBLIC_IP>/api/product/list`
+### Step 4: Connect X-Shop Applications to ArgoCD
+```bash
+git clone https://github.com/GANESHVEERABOINA/x-shop-ArgoCD.git
+cd x-shop-ArgoCD
+
+# Apply ArgoCD ApplicationSet & Ingress Application
+kubectl apply -f argocd/x-shop-argocd.yaml
+
+# Verify ArgoCD sync & running pods
+kubectl get applications -n argocd
+kubectl get pods,svc,ingress -n dev
+```
+
+### Step 5: Configure Jenkins CI Pipeline
+Add the following credentials in **Manage Jenkins → Credentials**:
+- `Docker_Login` (`Username with password`): Docker Hub username & Personal Access Token.
+- `github_pat` (`Username with password`): GitHub username & PAT with write access to `x-shop-ArgoCD`.
+- `slack_notifier` (`Secret text`): Slack Incoming Webhook URL.
+
+Create a **Pipeline** job pointing to `https://github.com/GANESHVEERABOINA/x-shop-devops.git` (`main` branch, Script Path: `ci-cd/Jenkinsfile`) and trigger a build.
+
+### Step 6: Access the Live Application & Dashboards
+- 🛍️ **Storefront:** `http://<NODE_IP>/`
+- ⚙️ **Admin Panel:** `http://<NODE_IP>/admin`
+- 🔌 **API Health:** `http://<NODE_IP>/api/product/list`
+- 🔄 **ArgoCD UI:** `kubectl port-forward svc/argocd-server -n argocd 8080:443` → `https://localhost:8080`
+- 📊 **Grafana UI:** `kubectl port-forward svc/monitoring-grafana -n monitoring 3000:80` → `http://localhost:3000`
 
 ---
 
-## 👨‍💻 Author & DevSecOps Practitioner
+## 👨‍💻 Author & DevOps Practitioner
 
 **Ganesh Veeraboina**
-- **Project role:** DevOps & DevSecOps implementation (hands-on portfolio project)
-- **Core Competencies:** Cloud Infrastructure Automation (AWS, Terraform, Ansible), Kubernetes/K3s Architecture, Helm Packaging, Jenkins CI/CD Pipelines, Shift-Left Security (SonarQube, Trivy, Gitleaks, Slack), and Zero-Trust Secrets Management (HashiCorp Vault & ESO).
+- **Project role:** DevOps, GitOps & Observability implementation (hands-on portfolio project)
+- **Core Competencies:** Cloud Infrastructure Automation (AWS, Terraform, Ansible), Kubernetes/K3s Architecture, Helm Packaging, Jenkins CI Pipelines, GitOps Continuous Delivery (ArgoCD), Observability (Prometheus & Grafana), and Slack Pipeline Alerting.
 
 ---
 
 ## License
 
-The original DevOps and DevSecOps contributions and associated documentation are licensed under the [MIT License](LICENSE).
+The original DevOps, GitOps, and Observability contributions and associated documentation are licensed under the [MIT License](LICENSE).
 
 Copyright (c) 2026 Ganesh Veeraboina.
 
