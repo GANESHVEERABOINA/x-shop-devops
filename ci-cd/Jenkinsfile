@@ -184,7 +184,7 @@ pipeline {
             }
         }
 
-        stage('Update ArgoCD GitOps Repo') {
+        stage('Update ArgoCD Repo') {
             steps {
                 withCredentials([
                     usernamePassword(credentialsId: 'github_pat', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS'),
