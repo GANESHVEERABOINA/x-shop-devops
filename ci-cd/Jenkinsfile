@@ -134,23 +134,23 @@ pipeline {
             }
         }
 
-        stage('Scan Docker Image') {
+       stage('Scan Docker Image') {
             parallel {
                 stage('Scan - Backend') {
                     steps {
-                        sh "trivy image --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG}"
+                        sh "trivy image --cache-dir /tmp/trivy-cache-backend --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG}"
                     }
                 }
 
                 stage('Scan - Frontend') {
                     steps {
-                        sh "trivy image --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG}"
+                        sh "trivy image --cache-dir /tmp/trivy-cache-frontend --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG}"
                     }
                 }
 
                 stage('Scan - Admin') {
                     steps {
-                        sh "trivy image --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG}"
+                        sh "trivy image --cache-dir /tmp/trivy-cache-admin --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG}"
                     }
                 }
             }
