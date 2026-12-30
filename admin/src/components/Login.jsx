@@ -105,8 +105,8 @@ const Login = ({ setToken }) => {
       <div className="admin-login-brand hidden lg:flex p-12 xl:p-20 flex-col justify-between text-white">
         <div className="flex items-center gap-3 font-bold tracking-[0.18em]"><span className="brand-tile">X</span> X-SHOP</div>
         <div className="max-w-lg">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200 mb-4">Retail operations</p>
-          <p className="text-4xl xl:text-6xl font-semibold tracking-tight leading-[1.08]">The store behind the storefront.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200 mb-4">RETAIL OPERATIONS v2.0</p>
+          <p className="text-4xl xl:text-6xl font-semibold tracking-tight leading-[1.08]">Command center for modern retail.</p>
           <p className="mt-5 text-base text-slate-300 leading-relaxed">Manage your catalog, fulfillment and operations in one workspace.</p>
         </div>
         <span className="text-xs text-slate-400">X-SHOP Administration</span>
@@ -125,7 +125,13 @@ const Login = ({ setToken }) => {
               <p className="text-xs text-[var(--text-secondary)]">Store Administration</p>
             </div>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] pt-1">
+          <div className="pt-1">
+            <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold tracking-wide bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" aria-hidden="true" />
+              <span>CLUSTER STATUS: K3S PRODUCTION SYNCED</span>
+            </span>
+          </div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
             Sign in to Admin Console
           </h1>
           <p className="text-xs text-[var(--text-secondary)] leading-relaxed">

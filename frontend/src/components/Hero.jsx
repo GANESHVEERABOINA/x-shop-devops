@@ -6,9 +6,9 @@ export default function Hero() {
     <section className="campaign" aria-labelledby="campaign-title">
       <div className="campaign-inner max-w-store">
         <div className="campaign-copy">
-          <p className="store-kicker">The ready-to-wear edit</p>
-          <h1 id="campaign-title">Dress with<br />intention.</h1>
-          <p className="campaign-description">Easy layers. Clean tailoring. Pieces that make getting dressed feel less like work.</p>
+          <p className="store-kicker">SEASON 2026 CAPSULE — LIVE ON KUBERNETES</p>
+          <h1 id="campaign-title">Modern Craft.<br />Built to Last.</h1>
+          <p className="campaign-description">Architectural silhouettes, breathable organic cottons, and automated zero-downtime delivery.</p>
           <div className="campaign-links">
             <Link className="store-primary" to="/collection">Explore the collection</Link>
             <Link className="store-text-link" to="/collection?sort=newest">New arrivals</Link>

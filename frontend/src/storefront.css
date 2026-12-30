@@ -9,7 +9,7 @@
 }
 .store-shell { background: var(--store-warm); color: var(--store-ink); }
 .store-brand { display:inline-flex; align-items:center; letter-spacing:-.055em; font-family:system-ui,sans-serif; font-weight:800; }
-.campaign { background:var(--store-linen); border-bottom:1px solid var(--store-line); }
+.campaign { background:#E8EFEA; border-bottom:1px solid var(--store-line); }
 .campaign-inner { display:grid; grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr); margin:auto; }
 .campaign-copy { display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding:clamp(2rem, 6vw, 6rem); gap:1.35rem; }
 .store-kicker { display:flex; align-items:center; gap:.6rem; color:var(--store-accent); font-size:.6875rem; line-height:1.4; text-transform:uppercase; letter-spacing:.16em; font-weight:700; }
@@ -17,8 +17,8 @@
 .campaign h1 { font-size:clamp(3.25rem,7.25vw,7.4rem); line-height:.86; font-weight:500; }
 .campaign-description { max-width:29ch; line-height:1.65; color:var(--store-muted); font-size:1rem; }
 .campaign-links { display:flex; gap:.85rem 1.25rem; align-items:center; flex-wrap:wrap; }
-.store-primary { display:inline-flex; justify-content:center; align-items:center; gap:.55rem; min-height:46px; padding:.7rem 1rem; background:var(--store-ink); color:#fff; font-size:.78rem; font-weight:650; }
-.store-primary:hover { background:#303744; }
+.store-primary { display:inline-flex; justify-content:center; align-items:center; gap:.55rem; min-height:46px; padding:.7rem 1rem; background:#0F3D2E; color:#fff; font-size:.78rem; font-weight:650; }
+.store-primary:hover { background:#165B45; }
 .store-text-link { min-height:44px; display:inline-flex; align-items:center; align-self:start; text-decoration:underline; text-underline-offset:.26em; color:var(--store-accent); font-size:.82rem; font-weight:650; }
 .store-text-link:hover { color:var(--store-ink); }
 .campaign-picture { display:block; overflow:hidden; background:#d9c8b0; min-height:430px; }
