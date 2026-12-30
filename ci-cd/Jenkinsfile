@@ -156,21 +156,31 @@ pipeline {
             }
         }
 
-        stage('Push to Docker Hub') {
+        stage('Docker Login') {
             steps {
                 sh 'echo "$DOCKER_CREDS_PSW" | docker login -u "$DOCKER_CREDS_USR" --password-stdin'
-                parallel(
-                    'Push - Backend': {
+            }
+        }
+
+        stage('Push to Docker Hub') {
+            parallel {
+                stage('Push - Backend') {
+                    steps {
                         sh "docker image push ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG}"
-                    },
-                    'Push - Frontend': {
+                    }
+                }
+
+                stage('Push - Frontend') {
+                    steps {
                         sh "docker image push ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG}"
-                    },
-                    'Push - Admin': {
+                    }
+                }
+
+                stage('Push - Admin') {
+                    steps {
                         sh "docker image push ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG}"
                     }
-                )
-                echo 'All 3 images pushed in parallel successfully'
+                }
             }
         }
 
