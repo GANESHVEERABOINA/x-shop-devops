@@ -2,15 +2,20 @@ pipeline {
     agent any
 
     environment {
-        APP_GIT_URL     = 'https://github.com/GANESHVEERABOINA/x-shop-devops.git'
-        GITOPS_REPO     = 'github.com/GANESHVEERABOINA/x-shop-ArgoCD.git'
-        GIT_BRANCH      = 'main'
+        APP_GIT_URL       = 'https://github.com/GANESHVEERABOINA/x-shop-devops.git'
+        GITOPS_REPO       = 'github.com/GANESHVEERABOINA/x-shop-ArgoCD.git'
+        GIT_BRANCH        = 'main'
 
-        APP_NAME        = 'x-shop'
-        IMAGE_TAG       = "v1.${BUILD_NUMBER}"
+        SCANNER_HOME      = tool 'sonar-scanner'
+        SONAR_URL         = 'http://localhost:9000'
+        SONAR_PROJECT_KEY = 'x-shop'
+        SONAR_TOKEN       = credentials('sonar_globle_token')
 
-        DOCKER_USERNAME = 'ganeshveeraboina'
-        DOCKER_CREDS    = credentials('Docker_Login')
+        APP_NAME          = 'x-shop'
+        IMAGE_TAG         = "v1.${BUILD_NUMBER}"
+
+        DOCKER_USERNAME   = 'ganeshveeraboina'
+        DOCKER_CREDS      = credentials('Docker_Login')
     }
 
     stages {
@@ -18,6 +23,58 @@ pipeline {
             steps {
                 git branch: "${GIT_BRANCH}", url: "${APP_GIT_URL}"
                 echo "App repo cloned successfully. Build Tag: ${IMAGE_TAG}"
+            }
+        }
+
+        stage('SonarQube Code Analysis') {
+            parallel {
+                stage('Sonar - Backend') {
+                    steps {
+                        dir('backend') {
+                            sh """
+                                ${SCANNER_HOME}/bin/sonar-scanner \
+                                -Dsonar.projectKey=${SONAR_PROJECT_KEY}-backend \
+                                -Dsonar.projectName=${SONAR_PROJECT_KEY}-backend \
+                                -Dsonar.sources=. \
+                                -Dsonar.host.url=${SONAR_URL} \
+                                -Dsonar.login=${SONAR_TOKEN} \
+                                -Dsonar.exclusions=**/node_modules/**,**/dist/**
+                            """
+                        }
+                    }
+                }
+
+                stage('Sonar - Frontend') {
+                    steps {
+                        dir('frontend') {
+                            sh """
+                                ${SCANNER_HOME}/bin/sonar-scanner \
+                                -Dsonar.projectKey=${SONAR_PROJECT_KEY}-frontend \
+                                -Dsonar.projectName=${SONAR_PROJECT_KEY}-frontend \
+                                -Dsonar.sources=. \
+                                -Dsonar.host.url=${SONAR_URL} \
+                                -Dsonar.login=${SONAR_TOKEN} \
+                                -Dsonar.exclusions=**/node_modules/**,**/dist/**
+                            """
+                        }
+                    }
+                }
+
+                stage('Sonar - Admin') {
+                    steps {
+                        dir('admin') {
+                            sh """
+                                ${SCANNER_HOME}/bin/sonar-scanner \
+                                -Dsonar.projectKey=${SONAR_PROJECT_KEY}-admin \
+                                -Dsonar.projectName=${SONAR_PROJECT_KEY}-admin \
+                                -Dsonar.sources=. \
+                                -Dsonar.host.url=${SONAR_URL} \
+                                -Dsonar.login=${SONAR_TOKEN} \
+                                -Dsonar.exclusions=**/node_modules/**,**/dist/**
+                            """
+                        }
+                    }
+                }
             }
         }
 
@@ -77,16 +134,43 @@ pipeline {
             }
         }
 
+        stage('Scan Docker Image') {
+            parallel {
+                stage('Scan - Backend') {
+                    steps {
+                        sh "trivy image --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG}"
+                    }
+                }
+
+                stage('Scan - Frontend') {
+                    steps {
+                        sh "trivy image --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG}"
+                    }
+                }
+
+                stage('Scan - Admin') {
+                    steps {
+                        sh "trivy image --scanners vuln,secret --image-config-scanners secret --severity HIGH,CRITICAL --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG}"
+                    }
+                }
+            }
+        }
+
         stage('Push to Docker Hub') {
             steps {
                 sh 'echo "$DOCKER_CREDS_PSW" | docker login -u "$DOCKER_CREDS_USR" --password-stdin'
-                sh """
-                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG}
-                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG}
-                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG}
-                """
-                echo 'Images pushed successfully'
-                sh 'docker logout || true'
+                parallel(
+                    'Push - Backend': {
+                        sh "docker image push ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG}"
+                    },
+                    'Push - Frontend': {
+                        sh "docker image push ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG}"
+                    },
+                    'Push - Admin': {
+                        sh "docker image push ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG}"
+                    }
+                )
+                echo 'All 3 images pushed in parallel successfully'
             }
         }
 
@@ -102,7 +186,6 @@ pipeline {
                         git clone -b "$GIT_BRANCH" "https://${GIT_USER}:${GIT_PASS}@${GITOPS_REPO}" argocd-repo
                         cd argocd-repo
 
-                        # Mee repo structure batti chart/ leda backend/ path verify chesukondi
                         sed -i "s|tag: .*|tag: backend-${IMAGE_TAG}|g" chart/backend-values.yaml
                         sed -i "s|tag: .*|tag: frontend-${IMAGE_TAG}|g" chart/frontend-values.yaml
                         sed -i "s|tag: .*|tag: admin-${IMAGE_TAG}|g" chart/admin-values.yaml
@@ -120,7 +203,9 @@ pipeline {
 
     post {
         always {
+            archiveArtifacts artifacts: '*_image.txt', allowEmptyArchive: true
             sh """
+                docker logout || true
                 docker rmi ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG} || true
                 docker rmi ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG} || true
                 docker rmi ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG} || true
@@ -130,7 +215,7 @@ pipeline {
         success {
             withCredentials([string(credentialsId: 'slack_notifier', variable: 'SLACK_URL')]) {
                 sh '''
-                    curl -X POST -H "Content-type: application/json" --data '{"text":"✅ *SUCCESS:* Job '"$JOB_NAME"' (Build #'"$BUILD_NUMBER"') pushed images & updated ArgoCD GitOps repo! Logs: '"$BUILD_URL"'"}' "$SLACK_URL"
+                    curl -X POST -H "Content-type: application/json" --data '{"text":"✅ *SUCCESS:* Job '"$JOB_NAME"' (Build #'"$BUILD_NUMBER"') scanned, pushed & updated ArgoCD GitOps repo! Logs: '"$BUILD_URL"'"}' "$SLACK_URL"
                 '''
             }
         }
