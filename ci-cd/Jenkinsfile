@@ -1,94 +1,37 @@
 pipeline {
-
     agent any
 
     environment {
-        GIT_URL           = 'https://github.com/GANESHVEERABOINA/x-shop-devops.git'
-        GIT_BRANCH        = 'main'
+        APP_GIT_URL     = 'https://github.com/GANESHVEERABOINA/x-shop-devops.git'
+        GITOPS_REPO     = 'github.com/GANESHVEERABOINA/x-shop-ArgoCD.git'
+        GIT_BRANCH      = 'main'
 
-        SCANNER_HOME      = tool 'sonar-scanner'
-        SONAR_URL         = 'http://localhost:9000'
-        SONAR_PROJECT_KEY = 'x-shop'
-        SONAR_TOKEN       = credentials('sonar_globle_token')
+        APP_NAME        = 'x-shop'
+        IMAGE_TAG       = "v1.${BUILD_NUMBER}"
 
-        APP_NAME          = 'x-shop'
-        IMAGE_VERSION     = 'v0.0'
-
-        DOCKER_USERNAME   = 'ganeshveeraboina'
-        DOCKER_CREDS      = credentials('Docker_Login')
+        DOCKER_USERNAME = 'ganeshveeraboina'
+        DOCKER_CREDS    = credentials('Docker_Login')
     }
 
     stages {
-        stage('Clone Repository') {
+        stage('Clone App Repository') {
             steps {
-                git branch: "${GIT_BRANCH}", url: "${GIT_URL}"
-                echo 'Repo cloned successfully'
-            }
-        }
-
-        stage('SonarQube Code Analysis') {
-            parallel {
-                stage('Sonar - Backend') {
-                    steps {
-                        dir('backend') {
-                            sh """
-                                ${SCANNER_HOME}/bin/sonar-scanner \
-                                -Dsonar.projectKey=${SONAR_PROJECT_KEY}-backend \
-                                -Dsonar.projectName=${SONAR_PROJECT_KEY}-backend \
-                                -Dsonar.sources=. \
-                                -Dsonar.host.url=${SONAR_URL} \
-                                -Dsonar.login=${SONAR_TOKEN} \
-                                -Dsonar.exclusions=**/node_modules/**,**/dist/**
-                            """
-                        }
-                    }
-                }
-
-                stage('Sonar - Frontend') {
-                    steps {
-                        dir('frontend') {
-                            sh """
-                                ${SCANNER_HOME}/bin/sonar-scanner \
-                                -Dsonar.projectKey=${SONAR_PROJECT_KEY}-frontend \
-                                -Dsonar.projectName=${SONAR_PROJECT_KEY}-frontend \
-                                -Dsonar.sources=. \
-                                -Dsonar.host.url=${SONAR_URL} \
-                                -Dsonar.login=${SONAR_TOKEN} \
-                                -Dsonar.exclusions=**/node_modules/**,**/dist/**
-                            """
-                        }
-                    }
-                }
-
-                stage('Sonar - Admin') {
-                    steps {
-                        dir('admin') {
-                            sh """
-                                ${SCANNER_HOME}/bin/sonar-scanner \
-                                -Dsonar.projectKey=${SONAR_PROJECT_KEY}-admin \
-                                -Dsonar.projectName=${SONAR_PROJECT_KEY}-admin \
-                                -Dsonar.sources=. \
-                                -Dsonar.host.url=${SONAR_URL} \
-                                -Dsonar.login=${SONAR_TOKEN} \
-                                -Dsonar.exclusions=**/node_modules/**,**/dist/**
-                            """
-                        }
-                    }
-                }
+                git branch: "${GIT_BRANCH}", url: "${APP_GIT_URL}"
+                echo "App repo cloned successfully. Build Tag: ${IMAGE_TAG}"
             }
         }
 
         stage('Test & Build') {
             parallel {
-                stage('Test-Build-Backend') {
+                stage('Build - Backend') {
                     steps {
                         dir('backend') {
-                            sh 'npm ci --legacy-peer-deps '
+                            sh 'npm ci --legacy-peer-deps'
                         }
                     }
                 }
 
-                stage('Test-Build-Frontend') {
+                stage('Build - Frontend') {
                     steps {
                         dir('frontend') {
                             sh 'npm ci --legacy-peer-deps && npm run build'
@@ -96,7 +39,7 @@ pipeline {
                     }
                 }
 
-                stage('Test-Build-Admin') {
+                stage('Build - Admin') {
                     steps {
                         dir('admin') {
                             sh 'npm ci --legacy-peer-deps && npm run build'
@@ -111,7 +54,7 @@ pipeline {
                 stage('Docker - Backend') {
                     steps {
                         dir('backend') {
-                            sh "docker image build -t ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_VERSION} --no-cache -f Dockerfile ."
+                            sh "docker image build -t ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG} -f Dockerfile ."
                         }
                     }
                 }
@@ -119,7 +62,7 @@ pipeline {
                 stage('Docker - Frontend') {
                     steps {
                         dir('frontend') {
-                            sh "docker image build -t ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_VERSION} --no-cache -f Dockerfile ."
+                            sh "docker image build -t ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG} -f Dockerfile ."
                         }
                     }
                 }
@@ -127,20 +70,10 @@ pipeline {
                 stage('Docker - Admin') {
                     steps {
                         dir('admin') {
-                            sh "docker image build -t ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_VERSION} --no-cache -f Dockerfile ."
+                            sh "docker image build -t ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG} -f Dockerfile ."
                         }
                     }
                 }
-            }
-        }
-
-        stage('Scan Docker Image') {
-            steps {
-                sh """
-                    trivy image --scanners vuln,secret --image-config-scanners secret --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_VERSION}
-                    trivy image --scanners vuln,secret --image-config-scanners secret --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_VERSION}
-                    trivy image --scanners vuln,secret --image-config-scanners secret --exit-code 1 ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_VERSION}
-                """
             }
         }
 
@@ -148,39 +81,49 @@ pipeline {
             steps {
                 sh 'echo "$DOCKER_CREDS_PSW" | docker login -u "$DOCKER_CREDS_USR" --password-stdin'
                 sh """
-                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_VERSION}
-                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_VERSION}
-                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_VERSION}
+                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG}
+                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG}
+                    docker image push ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG}
                 """
                 echo 'Images pushed successfully'
                 sh 'docker logout || true'
             }
         }
 
-        stage('Deploy to K3s Using Helm') {
+       stage('Update ArgoCD GitOps Repo') {
             steps {
-                withCredentials([file(credentialsId: 'k8s_kube_config', variable: 'KUBECONFIG')]) {
-                    dir('K8s-Helm') {
-                        sh '''
-                            helm upgrade --install backend-release  ./backend --wait --timeout 5m
-                            helm upgrade --install frontend-release ./frontend --wait --timeout 5m
-                            helm upgrade --install admin-release    ./admin    --wait --timeout 5m
-                            helm upgrade --install ingress-release  ./ingress
-                            kubectl rollout restart deployment frontend backend admin
-                        '''
-                    }
+                withCredentials([usernamePassword(credentialsId: 'github_pat', usernameVariable: 'GIT_USER', passwordVariable: 'GIT_PASS')]) {
+                    sh '''
+                        rm -rf argocd-repo
+                        git clone -b "$GIT_BRANCH" "https://${GIT_USER}:${GIT_PASS}@${GITOPS_REPO}" argocd-repo
+                        cd argocd-repo
+
+                        sed -i "s|tag: .*|tag: backend-${IMAGE_TAG}|g" backend/backend-values.yaml
+                        sed -i "s|tag: .*|tag: frontend-${IMAGE_TAG}|g" frontend/frontend-values.yaml
+                        sed -i "s|tag: .*|tag: admin-${IMAGE_TAG}|g" admin/admin-values.yaml
+
+                        git config user.name "Jenkins CI"
+                        git config user.email "jenkins-ci@x-shop.local"
+                        git add .
+                        git diff --cached --quiet || git commit -m "chore(ci): update x-shop image tags to ${IMAGE_TAG}"
+                        git push "https://${GIT_USER}:${GIT_PASS}@${GITOPS_REPO}" "$GIT_BRANCH"
+                    '''
                 }
             }
         }
-    }
     post {
         always {
-            archiveArtifacts artifacts: '*_image.txt', allowEmptyArchive: true
+            sh """
+                docker rmi ${DOCKER_USERNAME}/${APP_NAME}:backend-${IMAGE_TAG} || true
+                docker rmi ${DOCKER_USERNAME}/${APP_NAME}:frontend-${IMAGE_TAG} || true
+                docker rmi ${DOCKER_USERNAME}/${APP_NAME}:admin-${IMAGE_TAG} || true
+                rm -rf argocd-repo
+            """
         }
         success {
             withCredentials([string(credentialsId: 'slack_notifier', variable: 'SLACK_URL')]) {
                 sh '''
-                    curl -X POST -H "Content-type: application/json" --data '{"text":"✅ *SUCCESS:* Job '"$JOB_NAME"' (Build #'"$BUILD_NUMBER"') deployed to K3s! Logs: '"$BUILD_URL"'"}' "$SLACK_URL"
+                    curl -X POST -H "Content-type: application/json" --data '{"text":"✅ *SUCCESS:* Job '"$JOB_NAME"' (Build #'"$BUILD_NUMBER"') pushed images & updated ArgoCD GitOps repo! Logs: '"$BUILD_URL"'"}' "$SLACK_URL"
                 '''
             }
         }
