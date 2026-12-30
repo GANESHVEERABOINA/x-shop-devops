@@ -410,7 +410,7 @@ const PlaceOrder = () => {
     <div className={half ? '' : 'w-full'}>
       <label
         htmlFor={`checkout-${name}`}
-        className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#111827] mb-1.5"
+        className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#FDE68A] mb-1.5"
       >
         {label}
       </label>
@@ -424,12 +424,12 @@ const PlaceOrder = () => {
         placeholder={placeholder}
         aria-invalid={Boolean(formErrors[name])}
         aria-describedby={formErrors[name] ? `err-${name}` : undefined}
-        className={`w-full min-h-[44px] px-3.5 border text-sm text-[#111827] outline-none ${
-          formErrors[name] ? 'border-[#991B1B]' : 'border-[#DED6CB] focus:border-[#111827]'
+        className={`w-full min-h-[44px] px-3.5 border bg-[#0F172A] text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1] outline-none ${
+          formErrors[name] ? 'border-[#FDA4AF]' : 'border-[#F59E0B]/35 focus:border-[#FBBF24]'
         }`}
       />
       {formErrors[name] && (
-        <p id={`err-${name}`} className="text-[11px] text-[#991B1B] mt-1">
+        <p id={`err-${name}`} className="text-[11px] text-[#FDA4AF] mt-1">
           {formErrors[name]}
         </p>
       )}
@@ -442,11 +442,11 @@ const PlaceOrder = () => {
       noValidate
       className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14"
     >
-      <div className="border-b border-[#DED6CB] pb-5 mb-8">
-        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
+      <div className="border-b border-[#F59E0B]/35 pb-5 mb-8">
+        <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#FBBF24]">
           Checkout
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] mt-1">
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#FDE68A] mt-1">
           Shipping & Payment
         </h1>
       </div>
@@ -457,7 +457,7 @@ const PlaceOrder = () => {
           {hasSavedAddresses && (
             <div className="checkout-panel p-4 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="font-serif text-2xl font-medium text-[#111827]">
+                <h2 className="font-serif text-2xl font-medium text-[#FDE68A]">
                   Saved Addresses
                 </h2>
                 <button
@@ -479,7 +479,7 @@ const PlaceOrder = () => {
                       handleSelectAddress(savedAddresses[0]);
                     }
                   }}
-                  className="text-xs font-medium uppercase tracking-[0.12em] text-[#111827] underline underline-offset-4 cursor-pointer py-1"
+                  className="text-xs font-medium uppercase tracking-[0.12em] text-[#FBBF24] underline underline-offset-4 cursor-pointer py-1"
                 >
                   {useNewAddress ? 'Use Saved Address' : 'Enter a different address'}
                 </button>
@@ -497,25 +497,25 @@ const PlaceOrder = () => {
                         aria-pressed={isSelected}
                         className={`checkout-address p-4 border text-left transition-colors cursor-pointer space-y-1.5 ${
                           isSelected
-                            ? 'border-[#111827] bg-[#F1EDE5]'
-                            : 'border-[#DED6CB] bg-white hover:border-[#111827]'
+                            ? 'border-[#F59E0B] bg-[#1E1B4B]'
+                            : 'border-[#F59E0B]/30 bg-[#0F172A] hover:border-[#FBBF24]'
                         }`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#111827]">
+                          <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FBBF24]">
                             {addr.type || 'Home'}
                           </span>
                           {isSelected && (
-                            <span className="text-[10px] uppercase tracking-[0.12em] text-[#111827] font-medium">
+                            <span className="text-[10px] uppercase tracking-[0.12em] text-[#FDE68A] font-medium">
                               Selected
                             </span>
                           )}
                         </div>
-                        <p className="text-xs font-medium text-[#111827]">{addr.street}</p>
-                        <p className="text-[11px] text-[#5B6472]">
+                        <p className="text-xs font-medium text-[#F8FAFC]">{addr.street}</p>
+                        <p className="text-[11px] text-[#CBD5E1]">
                           {addr.city}, {addr.state} — {addr.zipcode}
                         </p>
-                        <p className="text-[11px] text-[#5B6472]">{addr.phone}</p>
+                        <p className="text-[11px] text-[#CBD5E1]">{addr.phone}</p>
                       </button>
                     );
                   })}
@@ -526,7 +526,7 @@ const PlaceOrder = () => {
 
           {(!hasSavedAddresses || useNewAddress) && (
             <div className="checkout-panel p-4 sm:p-7 space-y-4">
-              <h2 className="font-serif text-2xl font-medium text-[#111827]">
+              <h2 className="font-serif text-2xl font-medium text-[#FDE68A]">
                 Delivery Details
               </h2>
 
@@ -554,8 +554,8 @@ const PlaceOrder = () => {
         </div>
 
         {/* Right: Order Summary, Coupon & Payment */}
-        <div className="lg:col-span-5 border border-[#DED6CB] bg-[#F1EDE5] p-6 sm:p-7 space-y-6 lg:sticky lg:top-24">
-          <h2 className="font-serif text-2xl font-medium text-[#111827] border-b border-[#DED6CB] pb-3">
+        <div className="lg:col-span-5 border border-[#F59E0B]/40 bg-[#111827] p-6 sm:p-7 space-y-6 lg:sticky lg:top-24">
+          <h2 className="font-serif text-2xl font-medium text-[#FDE68A] border-b border-[#F59E0B]/30 pb-3">
             Order Summary
           </h2>
 
@@ -563,25 +563,25 @@ const PlaceOrder = () => {
           <div className="space-y-2.5">
             <label
               htmlFor="checkout-coupon"
-              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111827]"
+              className="block text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FBBF24]"
             >
               Promo Code
             </label>
 
             {appliedCoupon ? (
-              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-white border border-[#111827]">
+              <div className="flex items-center justify-between gap-3 px-4 py-3 bg-[#0F172A] border border-[#F59E0B]">
                 <div className="min-w-0">
-                  <p className="font-mono text-xs font-semibold text-[#111827]">
+                  <p className="font-mono text-xs font-semibold text-[#FDE68A]">
                     {appliedCoupon.code} · Applied
                   </p>
-                  <p className="text-[11px] text-[#5B6472] truncate mt-0.5">
+                  <p className="text-[11px] text-[#CBD5E1] truncate mt-0.5">
                     Saved {formatPrice(effectiveDiscount)} ({appliedCoupon.desc})
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={handleRemoveCoupon}
-                  className="text-xs text-[#991B1B] hover:underline cursor-pointer shrink-0"
+                  className="text-xs text-[#FDA4AF] hover:underline cursor-pointer shrink-0"
                 >
                   Remove
                 </button>
@@ -600,13 +600,13 @@ const PlaceOrder = () => {
                     }
                   }}
                   placeholder="Enter code"
-                  className="flex-1 min-w-0 min-h-[42px] px-3.5 border border-[#DED6CB] bg-white text-xs font-mono uppercase text-[#111827] outline-none focus:border-[#111827]"
+                  className="flex-1 min-w-0 min-h-[42px] px-3.5 border border-[#F59E0B]/35 bg-[#0F172A] text-xs font-mono uppercase text-[#F8FAFC] placeholder:text-[#CBD5E1] outline-none focus:border-[#FBBF24]"
                 />
                 <button
                   type="button"
                   disabled={applyingCoupon || !couponInput.trim()}
                   onClick={handleApplyCoupon}
-                  className="min-h-[42px] px-5 bg-[#111827] text-white text-xs font-medium uppercase tracking-[0.12em] disabled:opacity-50 cursor-pointer"
+                  className="min-h-[42px] px-5 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold uppercase tracking-[0.12em] disabled:opacity-50 cursor-pointer"
                 >
                   {applyingCoupon ? 'Checking' : 'Apply'}
                 </button>
@@ -615,28 +615,28 @@ const PlaceOrder = () => {
           </div>
 
           {/* Totals */}
-          <div className="space-y-3 text-xs sm:text-sm border-y border-[#DED6CB] py-4">
-            <div className="flex justify-between text-[#5B6472]">
+          <div className="space-y-3 text-xs sm:text-sm border-y border-[#F59E0B]/30 py-4">
+            <div className="flex justify-between text-[#CBD5E1]">
               <span>Subtotal</span>
-              <span className="font-medium text-[#111827] tabular-nums">
+              <span className="font-medium text-[#F8FAFC] tabular-nums">
                 {formatPrice(subtotal)}
               </span>
             </div>
             {effectiveDiscount > 0 && (
-              <div className="flex justify-between text-[#166534]">
+              <div className="flex justify-between text-[#4ADE80]">
                 <span>Discount ({appliedCoupon?.code})</span>
                 <span className="font-medium tabular-nums">
                   −{formatPrice(effectiveDiscount)}
                 </span>
               </div>
             )}
-            <div className="flex justify-between text-[#5B6472]">
+            <div className="flex justify-between text-[#CBD5E1]">
               <span>Standard Shipping</span>
-              <span className="font-medium text-[#111827] tabular-nums">
+              <span className="font-medium text-[#F8FAFC] tabular-nums">
                 {formatPrice(shipping)}
               </span>
             </div>
-            <div className="flex justify-between text-base font-semibold text-[#111827] pt-2 border-t border-[#DED6CB]">
+            <div className="flex justify-between text-base font-semibold text-[#FDE68A] pt-2 border-t border-[#F59E0B]/30">
               <span>Total</span>
               <span className="tabular-nums">{formatPrice(totalAmount)}</span>
             </div>
@@ -644,7 +644,7 @@ const PlaceOrder = () => {
 
           {/* Payment Method */}
           <fieldset className="space-y-2.5">
-            <legend className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111827]">
+            <legend className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FBBF24]">
               Payment Method
             </legend>
             <div className="grid grid-cols-1 gap-2.5 pt-1">
@@ -664,16 +664,16 @@ const PlaceOrder = () => {
                     aria-pressed={selected}
                     className={`min-h-[44px] px-4 border flex items-center gap-3 text-xs font-medium text-left transition-colors cursor-pointer ${
                       selected
-                        ? 'border-[#111827] bg-white text-[#111827]'
-                        : 'border-[#DED6CB] bg-white/70 text-[#111827] hover:border-[#111827]'
+                        ? 'border-[#F59E0B] bg-[#1E1B4B] text-[#FDE68A]'
+                        : 'border-[#F59E0B]/30 bg-[#0F172A] text-[#F8FAFC] hover:border-[#FBBF24]'
                     }`}
                   >
                     <span
                       className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
-                        selected ? 'border-[#111827]' : 'border-[#5B6472]'
+                        selected ? 'border-[#FBBF24]' : 'border-[#CBD5E1]'
                       }`}
                     >
-                      {selected && <span className="w-2 h-2 rounded-full bg-[#111827]" />}
+                      {selected && <span className="w-2 h-2 rounded-full bg-[#FBBF24]" />}
                     </span>
                     <span>{opt.label}</span>
                   </button>
@@ -686,7 +686,7 @@ const PlaceOrder = () => {
           <button
             type="submit"
             disabled={isSubmitting || subtotal === 0 || (method === 'demo' && !demoEnabled)}
-            className="w-full min-h-[48px] bg-[#111827] hover:bg-[#303744] text-white text-xs font-medium tracking-[0.14em] uppercase transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full min-h-[48px] bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isSubmitting ? 'Processing Order…' : method === 'demo' ? 'Place demo order' : `Place Order · ${formatPrice(totalAmount)}`}
           </button>

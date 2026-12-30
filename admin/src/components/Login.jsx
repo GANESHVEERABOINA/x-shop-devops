@@ -102,20 +102,20 @@ const Login = ({ setToken }) => {
 
   return (
     <div className="admin-login min-h-screen w-full grid lg:grid-cols-2 bg-[var(--app-bg)]">
-      <div className="admin-login-brand hidden lg:flex p-12 xl:p-20 flex-col justify-between text-white">
-        <div className="flex items-center gap-3 font-bold tracking-[0.18em]"><span className="brand-tile">X</span> X-SHOP</div>
+      <div className="admin-login-brand hidden lg:flex p-12 xl:p-20 flex-col justify-between text-white bg-gradient-to-br from-[#090D16] via-[#1E1B4B] to-[#090D16] border-r border-[#F59E0B]/40">
+        <div className="flex items-center gap-3 font-bold tracking-[0.18em] text-[#FDE68A]"><span className="brand-tile">X</span> X-SHOP</div>
         <div className="max-w-lg">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-200 mb-4">RETAIL OPERATIONS v2.0</p>
-          <p className="text-4xl xl:text-6xl font-semibold tracking-tight leading-[1.08]">Command center for modern retail.</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#FBBF24] mb-4">NEW YEAR 2027 GALA EDITION</p>
+          <p className="text-4xl xl:text-6xl font-semibold tracking-tight leading-[1.08] text-[#FDE68A]">Ring in 2027 with automated retail.</p>
           <p className="mt-5 text-base text-slate-300 leading-relaxed">Manage your catalog, fulfillment and operations in one workspace.</p>
         </div>
-        <span className="text-xs text-slate-400">X-SHOP Administration</span>
+        <span className="text-xs text-[#FBBF24]/80">X-SHOP Administration</span>
       </div>
       <div className="flex items-center justify-center px-5 py-10 sm:p-12">
       <div className="w-full max-w-[440px] admin-card p-7 sm:p-9 space-y-6">
         <div className="space-y-3 border-b border-[var(--border)] pb-5">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center font-semibold text-sm">
+            <div className="w-9 h-9 rounded-lg bg-[#F59E0B] text-[#090D16] flex items-center justify-center font-bold text-sm">
               X
             </div>
             <div>
@@ -126,9 +126,9 @@ const Login = ({ setToken }) => {
             </div>
           </div>
           <div className="pt-1">
-            <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold tracking-wide bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400 shrink-0" aria-hidden="true" />
-              <span>CLUSTER STATUS: K3S PRODUCTION SYNCED</span>
+            <span className="inline-flex max-w-full items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-[11px] font-semibold tracking-wide bg-[#1E1B4B] text-[#FDE68A] border border-[#F59E0B]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FBBF24] shrink-0" aria-hidden="true" />
+              <span>HAPPY NEW YEAR 2027 — K3S CLUSTER SYNCED</span>
             </span>
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
@@ -143,7 +143,7 @@ const Login = ({ setToken }) => {
           {errorMessage && (
             <div
               role="alert"
-              className="p-3 rounded-[6px] border border-[#B91C1C]/35 dark:border-[#F87171]/40 bg-red-50/70 dark:bg-red-950/30 text-xs text-[var(--text-error)] leading-relaxed"
+              className="p-3 rounded-[6px] border border-[#F87171]/40 bg-red-950/40 text-xs text-[var(--text-error)] leading-relaxed"
             >
               {errorMessage}
             </div>

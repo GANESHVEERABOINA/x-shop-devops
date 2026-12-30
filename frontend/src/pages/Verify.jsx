@@ -52,14 +52,14 @@ const Verify = () => {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-20 text-center">
-      <div className="border border-[#DED6CB] bg-white p-8 sm:p-10 space-y-5">
+      <div className="border border-[#F59E0B]/40 bg-[#111827] p-8 sm:p-10 space-y-5">
         {status === 'verifying' && (
           <>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#5B6472]">Processing</p>
-            <h1 className="font-serif text-3xl font-medium text-[#111827]">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#FBBF24]">Processing</p>
+            <h1 className="font-serif text-3xl font-medium text-[#FDE68A]">
               Verifying Your Payment
             </h1>
-            <p className="text-xs text-[#5B6472]">
+            <p className="text-xs text-[#CBD5E1]">
               Please wait while we confirm your transaction status.
             </p>
           </>
@@ -67,14 +67,14 @@ const Verify = () => {
 
         {status === 'verified' && (
           <>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#166534]">Confirmed</p>
-            <h1 className="font-serif text-3xl font-medium text-[#111827]">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#4ADE80]">Confirmed</p>
+            <h1 className="font-serif text-3xl font-medium text-[#FDE68A]">
               Payment Successful
             </h1>
-            <p className="text-xs text-[#5B6472]">Redirecting you to your order history...</p>
+            <p className="text-xs text-[#CBD5E1]">Redirecting you to your order history...</p>
             <Link
               to="/orders"
-              className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase"
+              className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase"
             >
               View Orders
             </Link>
@@ -83,25 +83,25 @@ const Verify = () => {
 
         {(status === 'failed' || status === 'error') && (
           <>
-            <p className="text-[11px] uppercase tracking-[0.2em] text-[#991B1B]">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-[#FDA4AF]">
               Payment Incomplete
             </p>
-            <h1 className="font-serif text-3xl font-medium text-[#111827]">
+            <h1 className="font-serif text-3xl font-medium text-[#FDE68A]">
               Verification Unsuccessful
             </h1>
-            <p className="text-xs text-[#5B6472]">
+            <p className="text-xs text-[#CBD5E1]">
               No completed payment was detected for this order reference. You may review your shopping bag and try again.
             </p>
             <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
               <Link
                 to="/cart"
-                className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase"
+                className="inline-flex items-center justify-center min-h-[44px] px-6 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase"
               >
                 Return to Bag
               </Link>
               <Link
                 to="/orders"
-                className="inline-flex items-center justify-center min-h-[44px] px-6 border border-[#DED6CB] text-[#111827] text-xs font-medium tracking-[0.14em] uppercase"
+                className="inline-flex items-center justify-center min-h-[44px] px-6 border border-[#F59E0B]/45 hover:border-[#FBBF24] text-[#F8FAFC] text-xs font-medium tracking-[0.14em] uppercase"
               >
                 My Orders
               </Link>

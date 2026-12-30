@@ -38,7 +38,7 @@ const App = () => {
       </a>
 
       <div role="region" aria-label="Notifications">
-        <ToastContainer theme="light" position="bottom-right" autoClose={3000} />
+        <ToastContainer theme="dark" position="bottom-right" autoClose={3000} />
       </div>
 
       <AnnouncementBar />

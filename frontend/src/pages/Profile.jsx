@@ -27,17 +27,17 @@ const Profile = () => {
   if (!token) {
     return (
       <div className="max-w-lg mx-auto px-4 py-20 text-center">
-        <div className="border border-[#DED6CB] bg-white p-8 sm:p-10 space-y-4">
-          <h1 className="font-serif text-3xl font-medium text-[#111827]">
+        <div className="border border-[#F59E0B]/40 bg-[#111827] p-8 sm:p-10 space-y-4">
+          <h1 className="font-serif text-3xl font-medium text-[#FDE68A]">
             Sign In to Your Account
           </h1>
-          <p className="text-xs text-[#5B6472]">
+          <p className="text-xs text-[#CBD5E1]">
             Access your saved delivery addresses, wishlist, and order history.
           </p>
           <button
             type="button"
             onClick={() => navigate('/login', { state: { from: '/profile' } })}
-            className="min-h-[44px] px-7 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer"
+            className="min-h-[44px] px-7 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase cursor-pointer"
           >
             Sign In
           </button>
@@ -89,11 +89,11 @@ const Profile = () => {
 
   return (
     <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-14 space-y-8">
-      <div className="border-b border-[#DED6CB] pb-5">
-        <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
+      <div className="border-b border-[#F59E0B]/35 pb-5">
+        <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#FBBF24]">
           Account
         </p>
-        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] mt-1">
+        <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#FDE68A] mt-1">
           My Profile
         </h1>
       </div>
@@ -101,32 +101,32 @@ const Profile = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Sidebar Summary */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="border border-[#DED6CB] bg-[#F1EDE5] p-6 space-y-2">
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#5B6472]">Member</p>
-            <h2 className="font-serif text-2xl font-medium text-[#111827]">
+          <div className="border border-[#F59E0B]/35 bg-[#111827] p-6 space-y-2">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#FBBF24]">Member</p>
+            <h2 className="font-serif text-2xl font-medium text-[#FDE68A]">
               {userData?.name || 'X-SHOP Member'}
             </h2>
-            {userData?.email && <p className="text-xs text-[#5B6472]">{userData.email}</p>}
+            {userData?.email && <p className="text-xs text-[#CBD5E1]">{userData.email}</p>}
           </div>
 
-          <nav aria-label="Account navigation" className="border border-[#DED6CB] divide-y divide-[#DED6CB] text-xs font-medium">
+          <nav aria-label="Account navigation" className="border border-[#F59E0B]/35 bg-[#111827] divide-y divide-[#F59E0B]/25 text-xs font-medium">
             <Link
               to="/orders"
-              className="flex items-center justify-between px-5 py-4 text-[#111827] hover:bg-[#F1EDE5]"
+              className="flex items-center justify-between px-5 py-4 text-[#F8FAFC] hover:bg-[#1E293B] hover:text-[#FBBF24]"
             >
               <span>Order History</span>
 
             </Link>
             <Link
               to="/wishlist"
-              className="flex items-center justify-between px-5 py-4 text-[#111827] hover:bg-[#F1EDE5]"
+              className="flex items-center justify-between px-5 py-4 text-[#F8FAFC] hover:bg-[#1E293B] hover:text-[#FBBF24]"
             >
               <span>Saved Wishlist</span>
 
             </Link>
             <Link
               to="/cart"
-              className="flex items-center justify-between px-5 py-4 text-[#111827] hover:bg-[#F1EDE5]"
+              className="flex items-center justify-between px-5 py-4 text-[#F8FAFC] hover:bg-[#1E293B] hover:text-[#FBBF24]"
             >
               <span>Shopping Bag</span>
 
@@ -134,7 +134,7 @@ const Profile = () => {
             <button
               type="button"
               onClick={handleSignOut}
-              className="w-full flex items-center justify-between px-5 py-4 text-[#991B1B] hover:bg-[#F1EDE5] cursor-pointer text-left"
+              className="w-full flex items-center justify-between px-5 py-4 text-[#FDA4AF] hover:bg-[#1E293B] cursor-pointer text-left"
             >
               <span>Sign Out</span>
 
@@ -143,27 +143,27 @@ const Profile = () => {
         </div>
 
         {/* Saved Addresses */}
-        <div className="lg:col-span-8 border border-[#DED6CB] p-6 sm:p-8 space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#DED6CB] pb-5">
+        <div className="lg:col-span-8 border border-[#F59E0B]/35 bg-[#111827] p-6 sm:p-8 space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#F59E0B]/30 pb-5">
             <div>
-              <h2 className="font-serif text-2xl font-medium text-[#111827]">
+              <h2 className="font-serif text-2xl font-medium text-[#FDE68A]">
                 Delivery Addresses
               </h2>
-              <p className="text-xs text-[#5B6472] mt-0.5">
+              <p className="text-xs text-[#CBD5E1] mt-0.5">
                 Saved addresses available during checkout
               </p>
             </div>
             <button
               type="button"
               onClick={() => setShowAddForm((prev) => !prev)}
-              className="min-h-[42px] px-5 bg-[#111827] hover:bg-[#303744] text-white text-xs font-medium uppercase tracking-[0.12em] cursor-pointer self-start sm:self-auto"
+              className="min-h-[42px] px-5 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold uppercase tracking-[0.12em] cursor-pointer self-start sm:self-auto"
             >
               {showAddForm ? 'Cancel' : 'Add address'}
             </button>
           </div>
 
           {showAddForm && (
-            <form onSubmit={handleSaveAddress} className="bg-[#F1EDE5] border border-[#DED6CB] p-5 space-y-4">
+            <form onSubmit={handleSaveAddress} className="bg-[#0F172A] border border-[#F59E0B]/35 p-5 space-y-4">
               <div className="flex items-center gap-2">
                 {['Home', 'Work', 'Other'].map((t) => (
                   <button
@@ -172,8 +172,8 @@ const Profile = () => {
                     onClick={() => setAddress((prev) => ({ ...prev, type: t }))}
                     className={`min-h-[38px] px-4 border text-xs font-medium cursor-pointer ${
                       address.type === t
-                        ? 'bg-[#111827] border-[#111827] text-white'
-                        : 'bg-white border-[#DED6CB] text-[#111827]'
+                        ? 'bg-[#F59E0B] border-[#F59E0B] text-[#090D16] font-bold'
+                        : 'bg-[#111827] border-[#F59E0B]/35 text-[#F8FAFC]'
                     }`}
                   >
                     {t}
@@ -190,7 +190,7 @@ const Profile = () => {
                   placeholder="Street address / House no."
                   value={address.street}
                   onChange={(e) => setAddress((p) => ({ ...p, street: e.target.value }))}
-                  className="w-full min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-sm text-[#111827] outline-none focus:border-[#111827]"
+                  className="w-full min-h-[44px] px-3.5 border border-[#F59E0B]/35 bg-[#111827] text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1] outline-none focus:border-[#FBBF24]"
                 />
               </div>
 
@@ -201,7 +201,7 @@ const Profile = () => {
                   placeholder="City"
                   value={address.city}
                   onChange={(e) => setAddress((p) => ({ ...p, city: e.target.value }))}
-                  className="min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-sm text-[#111827] outline-none focus:border-[#111827]"
+                  className="min-h-[44px] px-3.5 border border-[#F59E0B]/35 bg-[#111827] text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1] outline-none focus:border-[#FBBF24]"
                 />
                 <input
                   type="text"
@@ -209,7 +209,7 @@ const Profile = () => {
                   placeholder="State"
                   value={address.state}
                   onChange={(e) => setAddress((p) => ({ ...p, state: e.target.value }))}
-                  className="min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-sm text-[#111827] outline-none focus:border-[#111827]"
+                  className="min-h-[44px] px-3.5 border border-[#F59E0B]/35 bg-[#111827] text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1] outline-none focus:border-[#FBBF24]"
                 />
               </div>
 
@@ -220,7 +220,7 @@ const Profile = () => {
                   placeholder="Postal code"
                   value={address.zipcode}
                   onChange={(e) => setAddress((p) => ({ ...p, zipcode: e.target.value }))}
-                  className="min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-sm text-[#111827] outline-none focus:border-[#111827]"
+                  className="min-h-[44px] px-3.5 border border-[#F59E0B]/35 bg-[#111827] text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1] outline-none focus:border-[#FBBF24]"
                 />
                 <input
                   type="tel"
@@ -228,14 +228,14 @@ const Profile = () => {
                   placeholder="Phone number"
                   value={address.phone}
                   onChange={(e) => setAddress((p) => ({ ...p, phone: e.target.value }))}
-                  className="min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-sm text-[#111827] outline-none focus:border-[#111827]"
+                  className="min-h-[44px] px-3.5 border border-[#F59E0B]/35 bg-[#111827] text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1] outline-none focus:border-[#FBBF24]"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={saving}
-                className="min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium uppercase tracking-[0.12em] cursor-pointer disabled:opacity-50"
+                className="min-h-[44px] px-6 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold uppercase tracking-[0.12em] cursor-pointer disabled:opacity-50"
               >
                 {saving ? 'Saving...' : 'Save Address'}
               </button>
@@ -244,8 +244,8 @@ const Profile = () => {
 
           {addresses.length === 0 ? (
             <div className="py-10 text-center space-y-2">
-              <p className="text-sm text-[#111827]">No addresses saved yet.</p>
-              <p className="text-xs text-[#5B6472]">
+              <p className="text-sm text-[#F8FAFC]">No addresses saved yet.</p>
+              <p className="text-xs text-[#CBD5E1]">
                 Add an address above or complete an order to store one automatically.
               </p>
             </div>
@@ -254,16 +254,16 @@ const Profile = () => {
               {addresses.map((addr, idx) => (
                 <div
                   key={addr.id || idx}
-                  className="border border-[#DED6CB] bg-[#F1EDE5]/50 p-5 space-y-1.5"
+                  className="border border-[#F59E0B]/35 bg-[#0F172A] p-5 space-y-1.5"
                 >
-                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#111827]">
+                  <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-[#FBBF24]">
                     {addr.type || 'Home'}
                   </span>
-                  <p className="text-sm font-medium text-[#111827] pt-1">{addr.street}</p>
-                  <p className="text-xs text-[#5B6472]">
+                  <p className="text-sm font-medium text-[#F8FAFC] pt-1">{addr.street}</p>
+                  <p className="text-xs text-[#CBD5E1]">
                     {addr.city}, {addr.state} — {addr.zipcode}
                   </p>
-                  <p className="text-xs text-[#5B6472]">{addr.phone}</p>
+                  <p className="text-xs text-[#CBD5E1]">{addr.phone}</p>
                 </div>
               ))}
             </div>

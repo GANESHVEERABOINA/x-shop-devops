@@ -27,7 +27,7 @@ const OrderSuccessModal = ({ isOpen, onClose, orderId, demo = false }) => {
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111827]/35"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65"
     >
       <div
         ref={panelRef}
@@ -36,31 +36,31 @@ const OrderSuccessModal = ({ isOpen, onClose, orderId, demo = false }) => {
         aria-modal="true"
         aria-labelledby="order-success-title"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-md bg-white border border-[#DED6CB] p-7 sm:p-9 text-center space-y-6 shadow-lg"
+        className="relative w-full max-w-md bg-[#111827] border border-[#F59E0B]/50 p-7 sm:p-9 text-center space-y-6 shadow-xl"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label="Close confirmation"
-          className="absolute top-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#5B6472] hover:text-[#111827] cursor-pointer"
+          className="absolute top-3 right-3 min-w-[44px] min-h-[44px] flex items-center justify-center text-[#CBD5E1] hover:text-[#FBBF24] cursor-pointer"
         >
           <ControlIcon />
         </button>
 
 
         <div className="space-y-2">
-          <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
+          <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#FBBF24]">
             {demo ? "Simulation complete" : "Order confirmed"}
           </p>
-          <h2 id="order-success-title" className="font-serif text-3xl font-medium text-[#111827]">
+          <h2 id="order-success-title" className="font-serif text-3xl font-medium text-[#FDE68A]">
             {demo ? "Demo order created" : "Thank you for your order"}
           </h2>
           {orderId && (
-            <p className="text-xs font-mono text-[#111827]">
+            <p className="text-xs font-mono text-[#F8FAFC]">
               Reference: XS-{String(orderId).slice(-6).toUpperCase()}
             </p>
           )}
-          <p className="text-xs text-[#5B6472] leading-relaxed max-w-xs mx-auto pt-1">
+          <p className="text-xs text-[#CBD5E1] leading-relaxed max-w-xs mx-auto pt-1">
             {demo ? "No charge was made. This test order will not ship." : "Your order has been registered. You can check status updates in Order History."}
           </p>
         </div>
@@ -70,14 +70,14 @@ const OrderSuccessModal = ({ isOpen, onClose, orderId, demo = false }) => {
             ref={trackBtnRef}
             type="button"
             onClick={handleTrackOrder}
-            className="min-h-[46px] w-full bg-[#111827] hover:bg-[#303744] text-white text-xs font-medium tracking-[0.14em] uppercase transition-colors cursor-pointer"
+            className="min-h-[46px] w-full bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase transition-colors cursor-pointer"
           >
             View Order Status
           </button>
           <button
             type="button"
             onClick={handleContinueShopping}
-            className="min-h-[44px] w-full border border-[#DED6CB] hover:border-[#111827] text-[#111827] text-xs font-medium tracking-[0.14em] uppercase transition-colors cursor-pointer"
+            className="min-h-[44px] w-full border border-[#F59E0B]/40 hover:border-[#FBBF24] text-[#F8FAFC] text-xs font-medium tracking-[0.14em] uppercase transition-colors cursor-pointer"
           >
             Continue Shopping
           </button>

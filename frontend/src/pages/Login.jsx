@@ -81,8 +81,8 @@ const Login = () => {
 
   return (
     <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-10 sm:py-16">
-      <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#DED6CB] bg-white max-w-5xl mx-auto">
-        <div className="hidden lg:block lg:col-span-6 bg-[#F1EDE5] overflow-hidden">
+      <div className="grid grid-cols-1 lg:grid-cols-12 border border-[#F59E0B]/40 bg-[#111827] max-w-5xl mx-auto">
+        <div className="hidden lg:block lg:col-span-6 bg-[#0F172A] overflow-hidden">
           <img
             src={editorialAssets.women}
             alt="X-SHOP Ready-to-Wear"
@@ -94,13 +94,13 @@ const Login = () => {
 
         <div className="lg:col-span-6 p-7 sm:p-12 flex flex-col justify-center space-y-7">
           <div className="space-y-2">
-            <p className="text-[11px] font-medium tracking-[0.2em] uppercase text-[#5B6472]">
+            <p className="text-[11px] font-semibold tracking-[0.2em] uppercase text-[#FBBF24]">
               X-SHOP Account
             </p>
-            <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827]">
+            <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#FDE68A]">
               {currentState === 'Login' ? 'Sign In' : 'Create Account'}
             </h1>
-            <p className="text-xs text-[#5B6472] leading-relaxed">
+            <p className="text-xs text-[#CBD5E1] leading-relaxed">
               {redirectPath === '/place-order'
                 ? 'Sign in to proceed with your checkout and delivery details.'
                 : currentState === 'Login'
@@ -114,7 +114,7 @@ const Login = () => {
               <div className="space-y-1.5">
                 <label
                   htmlFor="auth-name"
-                  className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#111827]"
+                  className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#FDE68A]"
                 >
                   Full Name
                 </label>
@@ -125,7 +125,7 @@ const Login = () => {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full min-h-[44px] px-3.5 border border-[#DED6CB] focus:border-[#111827] outline-none text-sm text-[#111827]"
+                  className="w-full min-h-[44px] px-3.5 border border-[#F59E0B]/40 bg-[#0F172A] focus:border-[#FBBF24] outline-none text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1]"
                 />
               </div>
             )}
@@ -133,7 +133,7 @@ const Login = () => {
             <div className="space-y-1.5">
               <label
                 htmlFor="auth-email"
-                className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#111827]"
+                className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#FDE68A]"
               >
                 Email Address
               </label>
@@ -144,14 +144,14 @@ const Login = () => {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@example.com"
-                className="w-full min-h-[44px] px-3.5 border border-[#DED6CB] focus:border-[#111827] outline-none text-sm text-[#111827]"
+                className="w-full min-h-[44px] px-3.5 border border-[#F59E0B]/40 bg-[#0F172A] focus:border-[#FBBF24] outline-none text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1]"
               />
             </div>
 
             <div className="space-y-1.5">
               <label
                 htmlFor="auth-password"
-                className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#111827]"
+                className="block text-[11px] font-medium uppercase tracking-[0.12em] text-[#FDE68A]"
               >
                 Password
               </label>
@@ -163,14 +163,14 @@ const Login = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder={currentState === 'Sign Up' ? 'Minimum 8 characters' : 'Enter your password'}
-                className="w-full min-h-[44px] px-3.5 border border-[#DED6CB] focus:border-[#111827] outline-none text-sm text-[#111827]"
+                className="w-full min-h-[44px] px-3.5 border border-[#F59E0B]/40 bg-[#0F172A] focus:border-[#FBBF24] outline-none text-sm text-[#F8FAFC] placeholder:text-[#CBD5E1]"
               />
             </div>
 
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[48px] bg-[#111827] hover:bg-[#303744] text-white text-xs font-medium tracking-[0.16em] uppercase transition-colors cursor-pointer disabled:opacity-50"
+              className="w-full min-h-[48px] bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.16em] uppercase transition-colors cursor-pointer disabled:opacity-50"
             >
               {submitting
                 ? 'Please wait...'
@@ -180,14 +180,14 @@ const Login = () => {
             </button>
           </form>
 
-          <div className="pt-4 border-t border-[#DED6CB] flex items-center justify-between text-xs">
-            <span className="text-[#5B6472]">
+          <div className="pt-4 border-t border-[#F59E0B]/30 flex items-center justify-between text-xs">
+            <span className="text-[#CBD5E1]">
               {currentState === 'Login' ? 'New to X-SHOP?' : 'Already have an account?'}
             </span>
             <button
               type="button"
               onClick={() => setCurrentState(currentState === 'Login' ? 'Sign Up' : 'Login')}
-              className="text-[#111827] font-medium underline underline-offset-4 cursor-pointer"
+              className="text-[#FBBF24] hover:text-[#FDE68A] font-medium underline underline-offset-4 cursor-pointer"
             >
               {currentState === 'Login' ? 'Create Account' : 'Sign In'}
             </button>

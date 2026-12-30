@@ -21,7 +21,7 @@ const SizeGuideModal = ({ isOpen, onClose }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#111827]/35"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65"
       onClick={onClose}
     >
       <div
@@ -31,16 +31,16 @@ const SizeGuideModal = ({ isOpen, onClose }) => {
         aria-modal="true"
         aria-labelledby="size-guide-title"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-2xl bg-white border border-[#DED6CB] p-6 sm:p-8 shadow-lg space-y-5 max-h-[90vh] overflow-y-auto"
+        className="w-full max-w-2xl bg-[#111827] border border-[#F59E0B]/50 p-6 sm:p-8 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto"
       >
-        <div className="flex items-start justify-between gap-4 border-b border-[#DED6CB] pb-4">
+        <div className="flex items-start justify-between gap-4 border-b border-[#F59E0B]/35 pb-4">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-[#5B6472]">
+            <p className="text-[11px] uppercase tracking-[0.16em] text-[#FBBF24]">
               Fit Reference
             </p>
             <h2
               id="size-guide-title"
-              className="font-serif text-2xl sm:text-3xl font-medium text-[#111827] mt-1"
+              className="font-serif text-2xl sm:text-3xl font-medium text-[#FDE68A] mt-1"
             >
               General Garment Size Guide
             </h2>
@@ -50,34 +50,34 @@ const SizeGuideModal = ({ isOpen, onClose }) => {
             type="button"
             onClick={onClose}
             aria-label="Close size guide"
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center border border-[#DED6CB] text-[#111827] hover:border-[#111827] transition-colors cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center border border-[#F59E0B]/40 text-[#F8FAFC] hover:border-[#FBBF24] transition-colors cursor-pointer"
           >
             <ControlIcon />
           </button>
         </div>
 
-        <p className="text-xs text-[#5B6472] leading-relaxed">
+        <p className="text-xs text-[#CBD5E1] leading-relaxed">
           Measurements below represent standard ready-to-wear body proportions for reference.
           Individual garment drape may vary by silhouette and fabric weight.
         </p>
 
-        <div className="overflow-x-auto border border-[#DED6CB]">
+        <div className="overflow-x-auto border border-[#F59E0B]/35">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#F1EDE5] border-b border-[#DED6CB] text-[11px] uppercase tracking-[0.1em] text-[#111827]">
+              <tr className="bg-[#0F172A] border-b border-[#F59E0B]/35 text-[11px] uppercase tracking-[0.1em] text-[#FBBF24]">
                 <th className="py-3 px-4 font-semibold">Size</th>
                 <th className="py-3 px-4 font-semibold">Chest</th>
                 <th className="py-3 px-4 font-semibold">Waist</th>
                 <th className="py-3 px-4 font-semibold">Hip</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DED6CB] tabular-nums">
+            <tbody className="divide-y divide-[#F59E0B]/20 tabular-nums">
               {SIZE_ROWS.map((row) => (
-                <tr key={row.size} className="hover:bg-[#F1EDE5]/60">
-                  <td className="py-3 px-4 font-semibold text-[#111827]">{row.size}</td>
-                  <td className="py-3 px-4 text-[#111827]">{row.chest}</td>
-                  <td className="py-3 px-4 text-[#111827]">{row.waist}</td>
-                  <td className="py-3 px-4 text-[#111827]">{row.hip}</td>
+                <tr key={row.size} className="hover:bg-[#1E293B]/60">
+                  <td className="py-3 px-4 font-semibold text-[#FDE68A]">{row.size}</td>
+                  <td className="py-3 px-4 text-[#F8FAFC]">{row.chest}</td>
+                  <td className="py-3 px-4 text-[#F8FAFC]">{row.waist}</td>
+                  <td className="py-3 px-4 text-[#F8FAFC]">{row.hip}</td>
                 </tr>
               ))}
             </tbody>

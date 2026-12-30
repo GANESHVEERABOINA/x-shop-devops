@@ -83,14 +83,14 @@ const Product = () => {
   if (!productData) {
     return (
       <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-20 text-center space-y-5">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#5B6472]">404 · Unavailable</p>
-        <h1 className="font-serif text-4xl font-medium text-[#111827]">Product Not Found</h1>
-        <p className="text-sm text-[#5B6472] max-w-md mx-auto">
+        <p className="text-[11px] uppercase tracking-[0.2em] text-[#FBBF24]">404 · Unavailable</p>
+        <h1 className="font-serif text-4xl font-medium text-[#FDE68A]">Product Not Found</h1>
+        <p className="text-sm text-[#CBD5E1] max-w-md mx-auto">
           The requested garment could not be located or is no longer available in the catalog.
         </p>
         <Link
           to="/collection"
-          className="inline-flex items-center justify-center min-h-[44px] px-7 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase"
+          className="inline-flex items-center justify-center min-h-[44px] px-7 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase"
         >
           Browse Collection
         </Link>
@@ -119,24 +119,24 @@ const Product = () => {
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[#5B6472] mb-6 overflow-x-auto whitespace-nowrap"
+        className="flex items-center gap-2 text-[11px] uppercase tracking-[0.14em] text-[#CBD5E1] mb-6 overflow-x-auto whitespace-nowrap"
       >
-        <Link to="/" className="hover:text-[#111827]">Home</Link>
+        <Link to="/" className="hover:text-[#FBBF24]">Home</Link>
         <span aria-hidden="true">/</span>
-        <Link to="/collection" className="hover:text-[#111827]">Collections</Link>
+        <Link to="/collection" className="hover:text-[#FBBF24]">Collections</Link>
         {productData.category && (
           <>
             <span aria-hidden="true">/</span>
             <Link
               to={`/collection?category=${encodeURIComponent(productData.category)}`}
-              className="hover:text-[#111827]"
+              className="hover:text-[#FBBF24]"
             >
               {productData.category}
             </Link>
           </>
         )}
         <span aria-hidden="true">/</span>
-        <span className="text-[#111827] truncate max-w-[240px]">{productData.name}</span>
+        <span className="text-[#FDE68A] truncate max-w-[240px]">{productData.name}</span>
       </nav>
 
       {/* Main Product Grid */}
@@ -151,10 +151,10 @@ const Product = () => {
                   type="button"
                   onClick={() => setSelectedImage(imgUrl)}
                   aria-label={`View image ${idx + 1} of ${productData.name}`}
-                  className={`w-16 sm:w-full aspect-[3/4] shrink-0 bg-[#F1EDE5] border overflow-hidden cursor-pointer transition-opacity ${
+                  className={`w-16 sm:w-full aspect-[3/4] shrink-0 bg-[#111827] border overflow-hidden cursor-pointer transition-opacity ${
                     activeImg === imgUrl
-                      ? 'border-[#111827] opacity-100'
-                      : 'border-[#DED6CB] opacity-65 hover:opacity-100'
+                      ? 'border-[#FBBF24] opacity-100'
+                      : 'border-[#F59E0B]/30 opacity-65 hover:opacity-100'
                   }`}
                 >
                   <img
@@ -171,7 +171,7 @@ const Product = () => {
           <div
             className={`${
               images.length > 1 ? 'sm:col-span-10' : 'sm:col-span-12'
-            } order-1 sm:order-2 relative bg-[#F1EDE5] aspect-[3/4] overflow-hidden`}
+            } order-1 sm:order-2 relative bg-[#111827] border border-[#F59E0B]/40 aspect-[3/4] overflow-hidden`}
           >
             {activeImg && (
               <button
@@ -191,7 +191,7 @@ const Product = () => {
               </button>
             )}
             {isSoldOut && (
-              <span className="absolute top-4 left-4 bg-white/95 border border-[#DED6CB] px-3 py-1 text-[11px] font-medium tracking-[0.14em] uppercase text-[#111827]">
+              <span className="absolute top-4 left-4 bg-[#090D16]/90 border border-[#F59E0B]/50 px-3 py-1 text-[11px] font-medium tracking-[0.14em] uppercase text-[#FDE68A]">
                 Sold Out
               </span>
             )}
@@ -199,7 +199,7 @@ const Product = () => {
               type="button"
               onClick={() => setZoomOpen(true)}
               aria-label="Zoom image"
-              className="absolute bottom-3 right-3 min-w-[44px] min-h-[44px] px-3 bg-white/90 border border-[#DED6CB] text-[11px] uppercase tracking-[0.12em] text-[#111827] hover:border-[#111827] cursor-pointer"
+              className="absolute bottom-3 right-3 min-w-[44px] min-h-[44px] px-3 bg-[#090D16]/85 border border-[#F59E0B]/50 text-[11px] uppercase tracking-[0.12em] text-[#FDE68A] hover:border-[#FBBF24] cursor-pointer"
             >
               Zoom
             </button>
@@ -208,8 +208,8 @@ const Product = () => {
 
         {/* Right: Product Information */}
         <div className="lg:col-span-5 lg:sticky lg:top-24 space-y-6">
-          <div className="space-y-3 border-b border-[#DED6CB] pb-5">
-            <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-[#5B6472]">
+          <div className="space-y-3 border-b border-[#F59E0B]/35 pb-5">
+            <div className="flex flex-wrap items-center gap-2 text-[11px] uppercase tracking-[0.16em] text-[#FBBF24]">
               <span>{productData.category}</span>
               {productData.subCategory && (
                 <>
@@ -220,35 +220,35 @@ const Product = () => {
               {isSoldOut && (
                 <>
                   <span aria-hidden="true">·</span>
-                  <span className="text-[#991B1B] font-medium">Out of Stock</span>
+                  <span className="text-[#FDA4AF] font-medium">Out of Stock</span>
                 </>
               )}
             </div>
 
-            <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827] leading-tight">
+            <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#FDE68A] leading-tight">
               {productData.name}
             </h1>
 
-            <p className="text-xl font-medium text-[#111827] tabular-nums">
+            <p className="text-xl font-medium text-[#F8FAFC] tabular-nums">
               {formatPrice(productData.price)}
             </p>
           </div>
 
           {productData.description && (
-            <p className="text-sm text-[#5B6472] leading-relaxed">{productData.description}</p>
+            <p className="text-sm text-[#CBD5E1] leading-relaxed">{productData.description}</p>
           )}
 
           {/* Size Selection */}
           {Array.isArray(productData.sizes) && productData.sizes.length > 0 && (
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#111827]">
+                <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#FDE68A]">
                   Select Size {size ? `— ${size}` : ''}
                 </span>
                 <button
                   type="button"
                   onClick={() => setSizeGuideOpen(true)}
-                  className="text-[11px] uppercase tracking-[0.12em] text-[#111827] underline underline-offset-4 cursor-pointer py-1"
+                  className="text-[11px] uppercase tracking-[0.12em] text-[#FBBF24] underline underline-offset-4 cursor-pointer py-1"
                 >
                   Size Guide
                 </button>
@@ -266,10 +266,10 @@ const Product = () => {
                       aria-pressed={selected}
                       className={`min-w-[48px] min-h-[44px] px-3.5 border text-xs font-medium tracking-[0.06em] transition-colors ${
                         isSoldOut
-                          ? 'border-[#DED6CB] bg-[#F1EDE5] text-[#5B6472]/50 cursor-not-allowed'
+                          ? 'border-[#F59E0B]/20 bg-[#111827] text-[#CBD5E1]/40 cursor-not-allowed'
                           : selected
-                          ? 'border-[#111827] bg-[#111827] text-white cursor-pointer'
-                          : 'border-[#DED6CB] bg-white text-[#111827] hover:border-[#111827] cursor-pointer'
+                          ? 'border-[#F59E0B] bg-[#F59E0B] text-[#090D16] font-bold cursor-pointer'
+                          : 'border-[#F59E0B]/35 bg-[#111827] text-[#F8FAFC] hover:border-[#FBBF24] cursor-pointer'
                       }`}
                     >
                       {item}
@@ -287,10 +287,10 @@ const Product = () => {
                 type="button"
                 disabled={isSoldOut}
                 onClick={() => addToCart(productData._id, size, { openDrawer: true })}
-                className={`flex-1 min-h-[48px] px-6 text-xs font-medium tracking-[0.16em] uppercase transition-colors ${
+                className={`flex-1 min-h-[48px] px-6 text-xs font-bold tracking-[0.16em] uppercase transition-colors ${
                   isSoldOut
-                    ? 'bg-[#DED6CB] text-[#5B6472] cursor-not-allowed'
-                    : 'bg-[#111827] hover:bg-[#303744] text-white cursor-pointer'
+                    ? 'bg-[#1E293B] text-[#CBD5E1]/60 cursor-not-allowed'
+                    : 'bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] cursor-pointer'
                 }`}
               >
                 {isSoldOut ? 'Unavailable' : 'Add to Bag'}
@@ -301,11 +301,11 @@ const Product = () => {
                 onClick={() => toggleWishlist(productData._id)}
                 aria-label={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
                 aria-pressed={isWishlisted}
-                className="min-w-[48px] min-h-[48px] border border-[#DED6CB] hover:border-[#111827] flex items-center justify-center cursor-pointer transition-colors"
+                className="min-w-[48px] min-h-[48px] border border-[#F59E0B]/40 bg-[#111827] hover:border-[#FBBF24] flex items-center justify-center cursor-pointer transition-colors"
               >
                 <svg
                   className={`w-5 h-5 ${
-                    isWishlisted ? 'text-[#111827] fill-[#111827]' : 'text-[#111827] fill-none'
+                    isWishlisted ? 'text-[#FBBF24] fill-[#FBBF24]' : 'text-[#F8FAFC] fill-none'
                   }`}
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -323,7 +323,7 @@ const Product = () => {
               <button
                 type="button"
                 onClick={handleBuyNow}
-                className="w-full min-h-[46px] border border-[#111827] text-xs font-medium tracking-[0.16em] uppercase text-[#111827] hover:bg-[#F1EDE5] transition-colors cursor-pointer"
+                className="w-full min-h-[46px] border border-[#F59E0B]/50 text-xs font-medium tracking-[0.16em] uppercase text-[#FDE68A] hover:bg-[#111827] transition-colors cursor-pointer"
               >
                 Proceed Directly to Bag
               </button>
@@ -331,24 +331,24 @@ const Product = () => {
           </div>
 
           {/* Genuine Delivery & Payment Details */}
-          <div className="border-t border-[#DED6CB] pt-5 space-y-3 text-xs text-[#5B6472]">
+          <div className="border-t border-[#F59E0B]/35 pt-5 space-y-3 text-xs text-[#CBD5E1]">
             <div className="flex justify-between gap-4">
-              <span className="text-[#111827] font-medium">Availability</span>
+              <span className="text-[#FDE68A] font-medium">Availability</span>
               <span>{isSoldOut ? 'Currently Sold Out' : 'Available for dispatch'}</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#111827] font-medium">Delivery Fee</span>
+              <span className="text-[#FDE68A] font-medium">Delivery Fee</span>
               <span>
                 Flat {siteConfig.currency}
                 {siteConfig.standardDeliveryFee} standard delivery
               </span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#111827] font-medium">Payment Methods</span>
+              <span className="text-[#FDE68A] font-medium">Payment Methods</span>
               <span>COD, Stripe Card, Razorpay</span>
             </div>
             <div className="flex justify-between gap-4">
-              <span className="text-[#111827] font-medium">Cancellations</span>
+              <span className="text-[#FDE68A] font-medium">Cancellations</span>
               <span>Available before delivery via Orders</span>
             </div>
           </div>
@@ -366,15 +366,15 @@ const Product = () => {
       {recentProducts.length > 0 && (
         <section
           aria-labelledby="recently-viewed-heading"
-          className="mt-16 pt-12 border-t border-[#DED6CB] space-y-8"
+          className="mt-16 pt-12 border-t border-[#F59E0B]/30 space-y-8"
         >
           <div>
-            <p className="text-[11px] font-medium tracking-[0.2em] text-[#5B6472] uppercase">
+            <p className="text-[11px] font-semibold tracking-[0.2em] text-[#FBBF24] uppercase">
               Your Browsing History
             </p>
             <h2
               id="recently-viewed-heading"
-              className="font-serif text-3xl font-medium text-[#111827] mt-1"
+              className="font-serif text-3xl font-medium text-[#FDE68A] mt-1"
             >
               Recently Viewed
             </h2>
@@ -400,7 +400,7 @@ const Product = () => {
       {zoomOpen && activeImg && (
         <div
           onClick={() => setZoomOpen(false)}
-          className="fixed inset-0 z-50 bg-white/95 flex items-center justify-center p-4 sm:p-8"
+          className="fixed inset-0 z-50 bg-[#090D16]/95 flex items-center justify-center p-4 sm:p-8"
         >
           <div
             role="dialog"
@@ -413,14 +413,14 @@ const Product = () => {
               type="button"
               onClick={() => setZoomOpen(false)}
               aria-label="Close zoomed image"
-              className="self-end mb-3 min-w-[44px] min-h-[44px] border border-[#DED6CB] bg-white text-[#111827] flex items-center justify-center cursor-pointer"
+              className="self-end mb-3 min-w-[44px] min-h-[44px] border border-[#F59E0B]/50 bg-[#111827] text-[#F8FAFC] hover:text-[#FBBF24] flex items-center justify-center cursor-pointer"
             >
               <ControlIcon />
             </button>
             <img
               src={activeImg}
               alt={productData.name}
-              className="max-h-[78vh] w-auto object-contain bg-[#F1EDE5]"
+              className="max-h-[78vh] w-auto object-contain bg-[#111827] border border-[#F59E0B]/40"
             />
           </div>
         </div>

@@ -18,7 +18,7 @@ const ProductItem = ({ id, image, name, price, category, soldOut, headingAs = 'h
 
   return (
     <article className="group relative flex flex-col w-full min-w-0">
-      <div className="relative w-full aspect-[3/4] bg-[#F1EDE5] overflow-hidden">
+      <div className="relative w-full aspect-[3/4] bg-[#111827] border border-[#F59E0B]/30 overflow-hidden">
         <Link
           to={`/product/${id}`}
           onClick={() => window.scrollTo(0, 0)}
@@ -52,7 +52,7 @@ const ProductItem = ({ id, image, name, price, category, soldOut, headingAs = 'h
         </Link>
 
         {isSoldOut && (
-          <span className="pointer-events-none absolute top-3 left-3 bg-white/95 border border-[#DED6CB] px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-[#111827]">
+          <span className="pointer-events-none absolute top-3 left-3 bg-[#090D16]/90 border border-[#F59E0B]/50 px-2.5 py-1 text-[10px] font-medium tracking-[0.14em] uppercase text-[#FDE68A]">
             Sold Out
           </span>
         )}
@@ -68,10 +68,10 @@ const ProductItem = ({ id, image, name, price, category, soldOut, headingAs = 'h
           aria-pressed={isWishlisted}
           className="absolute top-1.5 right-1.5 min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer transition-opacity sm:opacity-85 sm:group-hover:opacity-100"
         >
-          <span className="w-8 h-8 flex items-center justify-center bg-white/90 border border-[#DED6CB] hover:border-[#111827] transition-colors">
+          <span className="w-8 h-8 flex items-center justify-center bg-[#090D16]/85 border border-[#F59E0B]/50 hover:border-[#FBBF24] transition-colors">
             <svg
               className={`w-4 h-4 transition-colors ${
-                isWishlisted ? 'text-[#111827] fill-[#111827]' : 'text-[#111827] fill-none'
+                isWishlisted ? 'text-[#FBBF24] fill-[#FBBF24]' : 'text-[#F8FAFC] fill-none'
               }`}
               viewBox="0 0 24 24"
               stroke="currentColor"
@@ -93,19 +93,19 @@ const ProductItem = ({ id, image, name, price, category, soldOut, headingAs = 'h
         className="pt-3 space-y-1 block"
       >
         {itemCategory && (
-          <p className="text-[10px] uppercase tracking-[0.16em] text-[#5B6472]">
+          <p className="text-[10px] uppercase tracking-[0.16em] text-[#FBBF24]">
             {itemCategory}
           </p>
         )}
-        <Heading className="text-[13px] sm:text-sm font-normal text-[#111827] truncate group-hover:text-[#111827] transition-colors">
+        <Heading className="text-[13px] sm:text-sm font-normal text-[#F8FAFC] truncate group-hover:text-[#FDE68A] transition-colors">
           {name}
         </Heading>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[13px] sm:text-sm font-medium text-[#111827] tabular-nums">
+          <p className="text-[13px] sm:text-sm font-medium text-[#FDE68A] tabular-nums">
             {formatPrice(price)}
           </p>
           {isSoldOut && (
-            <span className="text-[11px] text-[#5B6472]">Unavailable</span>
+            <span className="text-[11px] text-[#CBD5E1]">Unavailable</span>
           )}
         </div>
       </Link>

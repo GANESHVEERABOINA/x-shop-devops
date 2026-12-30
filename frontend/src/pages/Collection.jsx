@@ -185,7 +185,7 @@ const Collection = () => {
       <div className="space-y-2.5">
         <label
           htmlFor="collection-filter-search"
-          className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#111827]"
+          className="block text-[11px] font-semibold tracking-[0.16em] uppercase text-[#FBBF24]"
         >
           Search
         </label>
@@ -198,13 +198,13 @@ const Collection = () => {
             setPage(1);
           }}
           placeholder="Keyword or silhouette..."
-          className="w-full min-h-[42px] px-3 border border-[#DED6CB] bg-white text-xs text-[#111827] placeholder:text-[#5B6472] focus:border-[#111827] outline-none"
+          className="w-full min-h-[42px] px-3 border border-[#F59E0B]/40 bg-[#111827] text-xs text-[#F8FAFC] placeholder:text-[#CBD5E1] focus:border-[#FBBF24] outline-none"
         />
       </div>
 
       {/* Category */}
-      <fieldset className="space-y-3 border-t border-[#DED6CB] pt-5">
-        <legend className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#111827]">
+      <fieldset className="space-y-3 border-t border-[#F59E0B]/30 pt-5">
+        <legend className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#FBBF24]">
           Category
         </legend>
         <div className="space-y-1.5 pt-1">
@@ -213,15 +213,15 @@ const Collection = () => {
             return (
               <label
                 key={cat}
-                className="flex items-center gap-3 min-h-[36px] text-xs text-[#111827] cursor-pointer"
+                className="flex items-center gap-3 min-h-[36px] text-xs text-[#CBD5E1] cursor-pointer"
               >
                 <input
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleCategory(cat)}
-                  className="w-4 h-4 accent-[#111827] cursor-pointer"
+                  className="w-4 h-4 accent-[#F59E0B] cursor-pointer"
                 />
-                <span className={checked ? 'font-medium text-[#111827]' : ''}>{cat}</span>
+                <span className={checked ? 'font-medium text-[#FDE68A]' : ''}>{cat}</span>
               </label>
             );
           })}
@@ -229,8 +229,8 @@ const Collection = () => {
       </fieldset>
 
       {/* Subcategory */}
-      <fieldset className="space-y-3 border-t border-[#DED6CB] pt-5">
-        <legend className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#111827]">
+      <fieldset className="space-y-3 border-t border-[#F59E0B]/30 pt-5">
+        <legend className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#FBBF24]">
           Garment Type
         </legend>
         <div className="space-y-1.5 pt-1">
@@ -239,15 +239,15 @@ const Collection = () => {
             return (
               <label
                 key={sub}
-                className="flex items-center gap-3 min-h-[36px] text-xs text-[#111827] cursor-pointer"
+                className="flex items-center gap-3 min-h-[36px] text-xs text-[#CBD5E1] cursor-pointer"
               >
                 <input
                   type="checkbox"
                   checked={checked}
                   onChange={() => toggleSubCategory(sub)}
-                  className="w-4 h-4 accent-[#111827] cursor-pointer"
+                  className="w-4 h-4 accent-[#F59E0B] cursor-pointer"
                 />
-                <span className={checked ? 'font-medium text-[#111827]' : ''}>{sub}</span>
+                <span className={checked ? 'font-medium text-[#FDE68A]' : ''}>{sub}</span>
               </label>
             );
           })}
@@ -255,12 +255,12 @@ const Collection = () => {
       </fieldset>
 
       {/* Price Filter */}
-      <fieldset className="space-y-3 border-t border-[#DED6CB] pt-5">
-        <legend className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#111827]">
+      <fieldset className="space-y-3 border-t border-[#F59E0B]/30 pt-5">
+        <legend className="text-[11px] font-semibold tracking-[0.16em] uppercase text-[#FBBF24]">
           Price Range (₹)
         </legend>
         {catalogBounds.max > 0 && (
-          <p className="text-[11px] text-[#5B6472] tabular-nums">
+          <p className="text-[11px] text-[#CBD5E1] tabular-nums">
             Catalog range: {formatPrice(catalogBounds.min)} – {formatPrice(catalogBounds.max)}
           </p>
         )}
@@ -279,7 +279,7 @@ const Collection = () => {
                 setPage(1);
               }}
               placeholder="Min ₹"
-              className="w-full min-h-[40px] px-2.5 border border-[#DED6CB] text-xs text-[#111827] tabular-nums outline-none focus:border-[#111827]"
+              className="w-full min-h-[40px] px-2.5 border border-[#F59E0B]/40 bg-[#111827] text-xs text-[#F8FAFC] placeholder:text-[#CBD5E1] tabular-nums outline-none focus:border-[#FBBF24]"
             />
           </div>
           <div>
@@ -296,15 +296,15 @@ const Collection = () => {
                 setPage(1);
               }}
               placeholder="Max ₹"
-              className="w-full min-h-[40px] px-2.5 border border-[#DED6CB] text-xs text-[#111827] tabular-nums outline-none focus:border-[#111827]"
+              className="w-full min-h-[40px] px-2.5 border border-[#F59E0B]/40 bg-[#111827] text-xs text-[#F8FAFC] placeholder:text-[#CBD5E1] tabular-nums outline-none focus:border-[#FBBF24]"
             />
           </div>
         </div>
       </fieldset>
 
       {/* Availability */}
-      <div className="border-t border-[#DED6CB] pt-5">
-        <label className="flex items-center gap-3 min-h-[36px] text-xs text-[#111827] cursor-pointer">
+      <div className="border-t border-[#F59E0B]/30 pt-5">
+        <label className="flex items-center gap-3 min-h-[36px] text-xs text-[#CBD5E1] cursor-pointer">
           <input
             type="checkbox"
             checked={inStockOnly}
@@ -312,7 +312,7 @@ const Collection = () => {
               setInStockOnly(e.target.checked);
               setPage(1);
             }}
-            className="w-4 h-4 accent-[#111827] cursor-pointer"
+            className="w-4 h-4 accent-[#F59E0B] cursor-pointer"
           />
           <span>Available in stock only</span>
         </label>
@@ -322,7 +322,7 @@ const Collection = () => {
         <button
           type="button"
           onClick={clearAllFilters}
-          className="w-full min-h-[42px] border border-[#111827] text-xs font-medium tracking-[0.12em] uppercase text-[#111827] hover:bg-[#111827] hover:text-white hover:border-[#111827] transition-colors cursor-pointer"
+          className="w-full min-h-[42px] border border-[#F59E0B] text-xs font-semibold tracking-[0.12em] uppercase text-[#FDE68A] hover:bg-[#F59E0B] hover:text-[#090D16] transition-colors cursor-pointer"
         >
           Clear All Filters
         </button>
@@ -333,20 +333,20 @@ const Collection = () => {
   return (
     <div className="max-w-store mx-auto px-4 sm:px-6 lg:px-10 py-8 sm:py-12">
       {/* Breadcrumb */}
-      <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.14em] text-[#5B6472] mb-6 flex items-center gap-2">
-        <Link to="/" className="hover:text-[#111827]">Home</Link>
+      <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.14em] text-[#CBD5E1] mb-6 flex items-center gap-2">
+        <Link to="/" className="hover:text-[#FBBF24]">Home</Link>
         <span aria-hidden="true">/</span>
-        <span className="text-[#111827]">{pageHeading}</span>
+        <span className="text-[#FDE68A]">{pageHeading}</span>
       </nav>
 
       {/* Header & Sort Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#DED6CB]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-[#F59E0B]/35">
         <div>
-          <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#111827]">
+          <h1 className="font-serif text-3xl sm:text-4xl font-medium text-[#FDE68A]">
             {pageHeading}
           </h1>
           {!productsLoading && (
-            <p className="text-xs text-[#5B6472] mt-1.5 tabular-nums">
+            <p className="text-xs text-[#CBD5E1] mt-1.5 tabular-nums">
               {filteredProducts.length} product{filteredProducts.length === 1 ? '' : 's'}
             </p>
           )}
@@ -356,16 +356,16 @@ const Collection = () => {
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className="lg:hidden min-h-[44px] px-4 border border-[#DED6CB] text-xs font-medium tracking-[0.12em] uppercase text-[#111827] hover:border-[#111827] flex items-center gap-2 cursor-pointer"
+            className="lg:hidden min-h-[44px] px-4 border border-[#F59E0B]/40 text-xs font-medium tracking-[0.12em] uppercase text-[#F8FAFC] hover:border-[#FBBF24] flex items-center gap-2 cursor-pointer"
           >
             <span>Filters</span>
             {hasActiveFilters && (
-              <span className="w-2 h-2 bg-[#111827] inline-block" aria-hidden="true" />
+              <span className="w-2 h-2 bg-[#FBBF24] inline-block" aria-hidden="true" />
             )}
           </button>
 
           <div className="flex items-center gap-2">
-            <label htmlFor="sort-select" className="text-[11px] uppercase tracking-[0.12em] text-[#5B6472] hidden sm:inline">
+            <label htmlFor="sort-select" className="text-[11px] uppercase tracking-[0.12em] text-[#CBD5E1] hidden sm:inline">
               Sort
             </label>
             <select
@@ -377,7 +377,7 @@ const Collection = () => {
                 setPage(1);
                 syncParams(selectedCategories, selectedSubCategories, nextSort, localQuery);
               }}
-              className="min-h-[44px] px-3.5 border border-[#DED6CB] bg-white text-xs text-[#111827] outline-none focus:border-[#111827] cursor-pointer"
+              className="min-h-[44px] px-3.5 border border-[#F59E0B]/40 bg-[#111827] text-xs text-[#F8FAFC] outline-none focus:border-[#FBBF24] cursor-pointer"
             >
               <option value="relevant">Featured</option>
               <option value="newest">Newest First</option>
@@ -390,14 +390,14 @@ const Collection = () => {
 
       {/* Active filter summary tags */}
       {hasActiveFilters && (
-        <div className="flex flex-wrap items-center gap-2 py-4 border-b border-[#DED6CB]">
+        <div className="flex flex-wrap items-center gap-2 py-4 border-b border-[#F59E0B]/30">
           {selectedCategories.map((c) => (
             <button
               key={`cat-${c}`}
               type="button"
               onClick={() => toggleCategory(c)}
               aria-label={`Remove category filter: ${c}`}
-              className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] hover:border-[#111827] cursor-pointer"
+              className="px-3 py-1.5 border border-[#F59E0B]/40 bg-[#111827] text-[11px] text-[#FDE68A] hover:border-[#FBBF24] cursor-pointer"
             >
               {c} <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
@@ -408,7 +408,7 @@ const Collection = () => {
               type="button"
               onClick={() => toggleSubCategory(s)}
               aria-label={`Remove garment filter: ${s}`}
-              className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] hover:border-[#111827] cursor-pointer"
+              className="px-3 py-1.5 border border-[#F59E0B]/40 bg-[#111827] text-[11px] text-[#FDE68A] hover:border-[#FBBF24] cursor-pointer"
             >
               {s} <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
@@ -418,7 +418,7 @@ const Collection = () => {
               type="button"
               onClick={() => setInStockOnly(false)}
               aria-label="Remove in-stock filter"
-              className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] cursor-pointer"
+              className="px-3 py-1.5 border border-[#F59E0B]/40 bg-[#111827] text-[11px] text-[#FDE68A] cursor-pointer"
             >
               In Stock Only <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
@@ -431,7 +431,7 @@ const Collection = () => {
                 setMaxPrice('');
               }}
               aria-label="Remove price filter"
-              className="px-3 py-1.5 border border-[#DED6CB] bg-[#F1EDE5] text-[11px] text-[#111827] cursor-pointer tabular-nums"
+              className="px-3 py-1.5 border border-[#F59E0B]/40 bg-[#111827] text-[11px] text-[#FDE68A] cursor-pointer tabular-nums"
             >
               {maxPrice === '' ? `Price from ${formatPrice(minPrice)}` : `Price: ${formatPrice(minPrice)} to ${formatPrice(maxPrice)}`} <ControlIcon className="ml-1 inline-block h-3 w-3" />
             </button>
@@ -439,7 +439,7 @@ const Collection = () => {
           <button
             type="button"
             onClick={clearAllFilters}
-            className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#111827] underline underline-offset-4 ml-2 cursor-pointer"
+            className="text-[11px] font-medium uppercase tracking-[0.12em] text-[#FBBF24] underline underline-offset-4 ml-2 cursor-pointer"
           >
             Reset All
           </button>
@@ -466,29 +466,29 @@ const Collection = () => {
               ))}
             </div>
           ) : productsError ? (
-            <div className="border border-[#DED6CB] bg-[#F1EDE5] py-16 px-6 text-center space-y-4">
-              <p className="font-serif text-2xl text-[#111827]">Catalog temporarily unavailable</p>
-              <p className="text-xs text-[#5B6472]">{productsError}</p>
+            <div className="border border-[#F59E0B]/35 bg-[#111827] py-16 px-6 text-center space-y-4">
+              <p className="font-serif text-2xl text-[#FDE68A]">Catalog temporarily unavailable</p>
+              <p className="text-xs text-[#CBD5E1]">{productsError}</p>
               <button
                 type="button"
                 onClick={retryProducts}
                 disabled={productsRetrying}
-                className="min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                className="min-h-[44px] px-6 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {productsRetrying ? 'Trying Again...' : 'Try Again'}
               </button>
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="border border-[#DED6CB] bg-[#F1EDE5] py-16 px-6 text-center space-y-4">
-              <p className="font-serif text-2xl text-[#111827]">No matching garments found</p>
-              <p className="text-xs text-[#5B6472]">
+            <div className="border border-[#F59E0B]/35 bg-[#111827] py-16 px-6 text-center space-y-4">
+              <p className="font-serif text-2xl text-[#FDE68A]">No matching garments found</p>
+              <p className="text-xs text-[#CBD5E1]">
                 Adjust your filters or search criteria to view available pieces.
               </p>
               {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={clearAllFilters}
-                  className="min-h-[44px] px-6 bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer"
+                  className="min-h-[44px] px-6 bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase cursor-pointer"
                 >
                   Reset Filters
                 </button>
@@ -514,7 +514,7 @@ const Collection = () => {
               {totalPages > 1 && (
                 <nav
                   aria-label="Pagination"
-                  className="mt-12 pt-8 border-t border-[#DED6CB] flex items-center justify-between gap-4"
+                  className="mt-12 pt-8 border-t border-[#F59E0B]/35 flex items-center justify-between gap-4"
                 >
                   <button
                     type="button"
@@ -523,11 +523,11 @@ const Collection = () => {
                       setPage((p) => Math.max(1, p - 1));
                       window.scrollTo(0, 0);
                     }}
-                    className="min-h-[44px] px-5 border border-[#DED6CB] text-xs font-medium uppercase tracking-[0.12em] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#111827]"
+                    className="min-h-[44px] px-5 border border-[#F59E0B]/40 text-xs font-medium uppercase tracking-[0.12em] text-[#F8FAFC] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#FBBF24]"
                   >
                     Previous
                   </button>
-                  <span className="text-xs text-[#5B6472] tabular-nums">
+                  <span className="text-xs text-[#CBD5E1] tabular-nums">
                     Page {safePage} of {totalPages}
                   </span>
                   <button
@@ -537,7 +537,7 @@ const Collection = () => {
                       setPage((p) => Math.min(totalPages, p + 1));
                       window.scrollTo(0, 0);
                     }}
-                    className="min-h-[44px] px-5 border border-[#DED6CB] text-xs font-medium uppercase tracking-[0.12em] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#111827]"
+                    className="min-h-[44px] px-5 border border-[#F59E0B]/40 text-xs font-medium uppercase tracking-[0.12em] text-[#F8FAFC] disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed hover:border-[#FBBF24]"
                   >
                     Next
                   </button>
@@ -553,32 +553,32 @@ const Collection = () => {
         <div className="fixed inset-0 z-50 lg:hidden flex justify-end">
           <div
             onClick={() => setMobileFilterOpen(false)}
-            className="fixed inset-0 bg-[#111827]/35"
+            className="fixed inset-0 bg-black/65"
             aria-hidden="true"
           />
           <div
             role="dialog"
             aria-modal="true"
             aria-label="Filter collection"
-            className="relative z-10 w-[85%] max-w-sm bg-white h-full border-l border-[#DED6CB] flex flex-col justify-between"
+            className="relative z-10 w-[85%] max-w-sm bg-[#090D16] text-[#F8FAFC] h-full border-l border-[#F59E0B]/40 flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between px-5 h-16 border-b border-[#DED6CB]">
-              <span className="font-serif text-xl font-medium text-[#111827]">Filters</span>
+            <div className="flex items-center justify-between px-5 h-16 border-b border-[#F59E0B]/35">
+              <span className="font-serif text-xl font-medium text-[#FDE68A]">Filters</span>
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
                 aria-label="Close filters"
-                className="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center text-[#F8FAFC] hover:text-[#FBBF24] cursor-pointer"
               >
                 <ControlIcon />
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-5">{filterPanelContent}</div>
-            <div className="p-5 border-t border-[#DED6CB] bg-[#F1EDE5]">
+            <div className="p-5 border-t border-[#F59E0B]/35 bg-[#111827]">
               <button
                 type="button"
                 onClick={() => setMobileFilterOpen(false)}
-                className="min-h-[46px] w-full bg-[#111827] text-white text-xs font-medium tracking-[0.14em] uppercase cursor-pointer"
+                className="min-h-[46px] w-full bg-[#F59E0B] hover:bg-[#D97706] text-[#090D16] text-xs font-bold tracking-[0.14em] uppercase cursor-pointer"
               >
                 Show {filteredProducts.length} Result{filteredProducts.length === 1 ? '' : 's'}
               </button>

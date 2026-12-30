@@ -97,7 +97,7 @@ const AdminHeader = ({
     searchResults.products.length > 0;
 
   return (
-    <header className="admin-header sticky top-0 z-30 h-16 bg-[var(--surface)] border-b border-[var(--border)] px-4 sm:px-6 flex items-center justify-between gap-3">
+    <header className="admin-header sticky top-0 z-30 h-16 bg-[var(--surface)] border-b-2 border-[#F59E0B] px-4 sm:px-6 flex items-center justify-between gap-3">
       <div className="flex items-center gap-3 min-w-0">
         <button
           type="button"
@@ -113,15 +113,15 @@ const AdminHeader = ({
         <h1 className="text-sm sm:text-base font-semibold text-[var(--text-primary)] truncate">
           {pageTitle}
         </h1>
-        <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800 shrink-0 whitespace-nowrap">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" aria-hidden="true" />
-          GitOps Live v2.0
+        <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-bold bg-[#1E1B4B] text-[#FDE68A] border border-[#F59E0B] shrink-0 whitespace-nowrap">
+          <span className="w-2 h-2 rounded-full bg-[#FBBF24] shrink-0" aria-hidden="true" />
+          HAPPY NEW YEAR 2027 | GITOPS LIVE
         </span>
       </div>
 
       {/* Global Search */}
-      <div ref={searchBoxRef} className="relative hidden md:block flex-1 max-w-md">
-        <div className="flex items-center gap-2 px-3 min-h-[38px] admin-input">
+      <div ref={searchBoxRef} className="relative hidden md:block flex-1 max-w-md min-w-0">
+        <div className="flex items-center gap-2 px-3 min-h-[38px] admin-input min-w-0">
           <svg className="w-4 h-4 text-[var(--text-secondary)] shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.8">
             <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
           </svg>
@@ -137,7 +137,7 @@ const AdminHeader = ({
             placeholder="Search orders, products, pages..."
             aria-label="Global admin search"
             aria-keyshortcuts="Control+K Meta+K"
-            className="w-full bg-transparent outline-none text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
+            className="w-full min-w-0 bg-transparent outline-none text-xs text-[var(--text-primary)] placeholder:text-[var(--text-secondary)]"
           />
           <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-[var(--surface-subtle)] border border-[var(--border)] text-[var(--text-secondary)]">
             Ctrl or Cmd + K

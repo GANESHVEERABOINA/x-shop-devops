@@ -3,34 +3,34 @@
 @tailwind utilities;
 
 :root {
-  --app-bg: #f6f7f9;
-  --surface: #ffffff;
-  --surface-subtle: #f9fafb;
-  --border: #e4e7ec;
-  --border-strong: #d0d5dd;
-  --text-primary: #1f2937;
-  --text-secondary: #667085;
-  --navy: #14243d;
-  --navy-hover: #0f1c30;
-  --accent: #2563eb;
-  --text-accent: #2563eb;
-  --text-success: #15803d;
-  --text-warning: #b45309;
-  --text-error: #b91c1c;
+  --app-bg: #090D16;
+  --surface: #111827;
+  --surface-subtle: #1E293B;
+  --border: rgba(245, 158, 11, 0.32);
+  --border-strong: #F59E0B;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --navy: #D97706;
+  --navy-hover: #B45309;
+  --accent: #FBBF24;
+  --text-accent: #FDE68A;
+  --text-success: #4ade80;
+  --text-warning: #fbbf24;
+  --text-error: #f87171;
 }
 
 html.dark {
-  --app-bg: #111317;
-  --surface: #181b20;
-  --surface-subtle: #20242b;
-  --border: #2d323b;
-  --border-strong: #3e4552;
-  --text-primary: #f3f4f6;
-  --text-secondary: #9ca3af;
-  --navy: #1e3a5f;
-  --navy-hover: #274a78;
-  --accent: #3b82f6;
-  --text-accent: #60a5fa;
+  --app-bg: #060911;
+  --surface: #0F172A;
+  --surface-subtle: #1E293B;
+  --border: rgba(245, 158, 11, 0.38);
+  --border-strong: #FBBF24;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --navy: #F59E0B;
+  --navy-hover: #D97706;
+  --accent: #FBBF24;
+  --text-accent: #FDE68A;
   --text-success: #4ade80;
   --text-warning: #fbbf24;
   --text-error: #f87171;
@@ -64,11 +64,11 @@ html.dark {
   left: -9999px;
   top: 0;
   z-index: 100;
-  background-color: #14243d;
-  color: #ffffff;
+  background-color: #F59E0B;
+  color: #090D16;
   padding: 0.625rem 1rem;
   font-size: 0.75rem;
-  font-weight: 600;
+  font-weight: 700;
 }
 .skip-link:focus {
   left: 0.75rem;
@@ -96,7 +96,8 @@ html.dark {
 
 .admin-btn-primary {
   background-color: var(--navy);
-  color: #ffffff;
+  color: #090D16;
+  font-weight: 700;
   border: 1px solid var(--navy);
   border-radius: 6px;
   transition: background-color 0.15s ease;
@@ -150,43 +151,45 @@ html.dark {
   color: var(--text-secondary);
 }
 
-/* Administration workspace tokens. Navigation intentionally stays dark in both themes. */
+/* Administration workspace tokens. Midnight & Champagne Gold New Year 2027 palette. */
 :root {
-  --app-bg: #f8fafc;
-  --surface-subtle: #f5f7fb;
-  --border: #dfe5ef;
-  --border-strong: #a8b3c4;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --navy: #4f46e5;
-  --navy-hover: #4338ca;
-  --accent: #4f46e5;
-  --text-accent: #4338ca;
+  --app-bg: #090D16;
+  --surface: #111827;
+  --surface-subtle: #1E293B;
+  --border: rgba(245, 158, 11, 0.32);
+  --border-strong: #F59E0B;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --navy: #D97706;
+  --navy-hover: #B45309;
+  --accent: #FBBF24;
+  --text-accent: #FDE68A;
 }
 html.dark {
-  --app-bg: #0b1120;
-  --surface: #111c30;
-  --surface-subtle: #17243b;
-  --border: #293851;
-  --border-strong: #586782;
-  --text-primary: #f8fafc;
-  --text-secondary: #acb9cd;
-  --navy: #4f46e5;
-  --navy-hover: #4338ca;
-  --accent: #a5b4fc;
-  --text-accent: #c7d2fe;
+  --app-bg: #060911;
+  --surface: #0F172A;
+  --surface-subtle: #1E293B;
+  --border: rgba(245, 158, 11, 0.38);
+  --border-strong: #FBBF24;
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --navy: #F59E0B;
+  --navy-hover: #D97706;
+  --accent: #FBBF24;
+  --text-accent: #FDE68A;
 }
 body { overflow-x: visible; }
 .admin-sidebar-panel {
-  --surface: #0f172a;
-  --surface-subtle: #1e293b;
-  --border: #334155;
-  --text-primary: #f8fafc;
-  --text-secondary: #b3c2d6;
-  --text-error: #fda4af;
-  --accent: #c7d2fe;
+  --surface: #090D16;
+  --surface-subtle: #1E293B;
+  --border: rgba(245, 158, 11, 0.32);
+  --text-primary: #F8FAFC;
+  --text-secondary: #CBD5E1;
+  --text-error: #FDA4AF;
+  --accent: #FBBF24;
   background: var(--surface);
   color: var(--text-primary);
+  border-right: 1px solid rgba(245, 158, 11, 0.28);
 }
 .admin-sidebar-panel nav { padding-top: 1.25rem; }
 .admin-sidebar-panel svg { display: block; }
@@ -242,13 +245,13 @@ html:has(.admin-dialog[open]) { overflow: hidden; }
   border: 0;
 }
 .admin-mobile-sidebar .admin-sidebar-panel { width: 100%; }
-.admin-login-brand { background: #0f172a; }
+.admin-login-brand { background: #090D16; }
 .brand-tile {
   display: grid;
   place-items: center;
   width: 2.5rem;
   height: 2.5rem;
   border-radius: .5rem;
-  background: #4f46e5;
-  color: #fff;
+  background: #F59E0B;
+  color: #090D16;
 }

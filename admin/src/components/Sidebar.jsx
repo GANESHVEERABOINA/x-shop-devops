@@ -118,7 +118,7 @@ const Sidebar = ({
               }}
               className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
             >
-              <div className="w-9 h-9 rounded-lg bg-[#4F46E5] text-white flex items-center justify-center font-semibold text-sm shrink-0">
+              <div className="w-9 h-9 rounded-lg bg-[#F59E0B] text-[#090D16] flex items-center justify-center font-bold text-sm shrink-0">
                 X
               </div>
               {!compact && (
@@ -182,8 +182,8 @@ const Sidebar = ({
                           compact ? 'justify-center px-2' : 'justify-between px-2.5'
                         } min-h-[40px] rounded-[6px] text-[13px] font-medium ${
                           isActive
-                            ? 'bg-[#4F46E5] text-white'
-                            : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)]'
+                            ? 'bg-[#1E1B4B] text-[#FDE68A] border border-[#F59E0B]/70'
+                            : 'text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] border border-transparent'
                         }`
                       }
                     >
@@ -192,7 +192,7 @@ const Sidebar = ({
                           <div className="flex items-center gap-2.5 min-w-0">
                             <span
                               className={
-                                isActive ? 'text-white' : 'text-[var(--text-secondary)]'
+                                isActive ? 'text-[#FBBF24]' : 'text-[var(--text-secondary)]'
                               }
                             >
                               {item.icon}
@@ -203,7 +203,7 @@ const Sidebar = ({
                             <span
                               className={`px-1.5 py-0.5 rounded text-[10px] font-semibold tabular-nums ${
                                 isActive
-                                  ? 'bg-white/20 text-white'
+                                  ? 'bg-[#F59E0B]/20 text-[#FDE68A] border border-[#F59E0B]/50'
                                   : 'bg-[var(--surface-subtle)] text-[var(--text-secondary)] border border-[var(--border)]'
                               }`}
                             >
